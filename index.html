@@ -519,6 +519,11 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 .addmenu button{display:flex;align-items:center;gap:14px;border:0;background:none;color:var(--on-surface);font:500 15px var(--f-ui);text-align:left;min-height:52px;padding:0 16px;border-radius:16px;transition:border-radius .4s var(--spring-fast),background .2s var(--effects)}
 .addmenu button:active{background:var(--secondary-container);border-radius:26px}
 .addmenu svg{width:22px;height:22px;color:var(--on-surface-variant)}
+/* v95: Auswahl über „Öffnen“ in der Werkzeugleiste */
+.docmenu{position:sticky;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:4;margin:0 auto -8px;width:max-content;max-width:100%;min-width:240px;background:var(--surface-mid);border-radius:24px;padding:8px;box-shadow:var(--e3);display:flex;flex-direction:column;gap:2px;transform-origin:50% 100%;animation:m3pop .45s var(--spring)}
+.docmenu button{display:flex;align-items:center;gap:14px;border:0;background:none;color:var(--on-surface);font:500 15px var(--f-ui);text-align:left;min-height:52px;padding:0 16px;border-radius:16px;transition:border-radius .4s var(--spring-fast),background .2s var(--effects)}
+.docmenu button:active{background:var(--secondary-container);border-radius:26px}
+.docmenu svg{width:22px;height:22px;color:var(--on-surface-variant);flex:none}
 @keyframes m3pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
 .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 /* Schwebende Werkzeugleiste in der Rechnungsansicht */
@@ -1380,15 +1385,29 @@ function drawView(thumb){
 }
 // Fortschritt: Erfasst – Eingereicht – Bescheid – Geld – Bezahlt
 /* Schwebende Werkzeugleiste (wie Dokumente-App): weicht beim Herunterscrollen aus, kommt beim Hochscrollen zurück */
+/* v95: Rechnung und Bescheide (PDF) dieser Rechnung */
+function docList(inv){
+  const ok=r=>!!(r?.fileId||r?.driveId||r?.url),L=[];
+  if(ok(inv.doc))L.push({label:"Rechnung",ref:inv.doc});
+  const seen=new Set();
+  for(const k of ["bh","pkv"])for(const {b} of itemsOf(inv.id,k)){if(!ok(b.file)||seen.has(b.id))continue;seen.add(b.id);
+    L.push({label:`Bescheid ${SN(k)} vom ${dfmt(b.date)}`,ref:b.file})}
+  return L;
+}
 function toolbarHtml(inv){
   const has=!!(inv.doc?.fileId||inv.doc?.driveId||inv.doc?.url);
+  const docs=docList(inv);S.edit.docList=docs;
   const I={doc:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
     add:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9 14h6"/>',
     edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
     log:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     issue:'<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/>'};
   const b=(act,ic,label,main)=>`<button type="button"${main?' class="main"':""} data-act="${act}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[ic]}</svg><span>${label}</span></button>`;
-  return `<nav class="ftb" id="viewBar" aria-label="Aktionen">${has?b("opendoc","doc","Öffnen",1):b("adddoc","add","Beleg",1)}${b("edit","edit","Bearbeiten")}${b("logadd","log","Verlauf")}${b("issueadd","issue","Klären")}</nav>`;
+  const many=docs.length>1||(docs.length===1&&!has);
+  const svg=ic=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[ic]}</svg>`;
+  const menu=S.edit.docMenu&&many?`<div class="docmenu" role="menu">${docs.map((d,n)=>`<button type="button" role="menuitem" data-act="opendocn" data-n="${n}">${svg("doc")}${esc(d.label)}</button>`).join("")}${has?"":`<button type="button" role="menuitem" data-act="adddoc">${svg("add")}Rechnung hinzufügen</button>`}</div>`:"";
+  const open=many?b("docmenu","doc","Öffnen",1):docs.length?b("opendocn","doc","Öffnen",1).replace('data-act="opendocn"','data-act="opendocn" data-n="0"'):b("adddoc","add","Beleg",1);
+  return `${menu}<nav class="ftb" id="viewBar" aria-label="Aktionen">${open}${b("edit","edit","Bearbeiten")}${b("logadd","log","Verlauf")}${b("issueadd","issue","Klären")}</nav>`;
 }
 function toolbarScroll(){
   const sh=document.querySelector("#scrim .sheet"),bar=$("#viewBar");if(!sh||!bar)return;let last=sh.scrollTop;
@@ -1730,6 +1749,8 @@ async function viewClick(e){
     case "paysec":S.edit.showPay=true;again();$(".nextstep")?.scrollIntoView({block:"start"});return;
     case "copy":{const p=payData(inv,calc(inv));let v=p[k];if(k==="amount")v=p.amount.toFixed(2).replace(".",",");try{await navigator.clipboard.writeText(String(v));toast("Kopiert: "+v)}catch{toast(String(v))}return}
     case "opendoc":return openRef(inv.doc);
+    case "docmenu":S.edit.docMenu=!S.edit.docMenu;return again();
+    case "opendocn":{const d=S.edit.docList?.[+b.dataset.n];S.edit.docMenu=false;if(d){await openRef(d.ref)}return again()}
     case "adddoc":{closeSheet();const r=await scanDocument("Rechnung scannen");if(!r)return openView(inv.id);const f=r.pdf||r.file;const blob=f.type.startsWith("image/")?await shrink(f,2200,0.85):f;
       inv.doc={fileId:await storeFile(blob,fname(inv,blob)),own:true};await saveInvoice(inv);return openView(inv.id)}
   }
