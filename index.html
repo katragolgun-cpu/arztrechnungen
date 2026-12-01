@@ -790,7 +790,7 @@ const TASK_LABEL={einreichen:"Einreichen",bezahlen:"Arzt bezahlen",kuerzung:"Kü
 const KLAEREN=["r_ehe","r_original","r_gebuehr","r_doppelt","kuerzung","fehlbuchung","nachreichen","original","nachfrage","nachfragen","zahlung","sonst"];
 function calc(inv){
   const amount=r2(inv.amount),fee=r2(inv.fee);
-  const paid=isApo(inv)&&!(+inv.payment?.amount)?amount:r2(inv.payment?.amount);
+  const paid=isApo(inv)&&!(+inv.payment?.amount)?amount:r2((+inv.payment?.amount||0)+(+inv.payment?.direct||0)); // v101: direct = Versicherung zahlte direkt an Klinik
   const open=r2(amount+fee-paid),unpaid=open>0.004;
   const pkv=side(inv,"pkv"),bh=side(inv,"bh");
   const due=dueDate(inv),daysLeft=due?days(today(),due):null;
@@ -914,7 +914,7 @@ function geldOffen(b){return !b.moneyIn&&b.items.some(it=>moneyParts(it.invId,b.
    Überwiesen wird nur der Auszahlungsbetrag. Je Rechnung: Betrag laut Korrektur minus Betrag laut Bescheid davor.
    Der Bescheid davor bleibt eine eigene Überweisung, die einzeln bestätigt wird. */
 function prevOfCorr(l){const last=l[l.length-1];return last&&last.b.correction&&l.length>1?l[l.length-2]:null}
-function cashOf(b,it){const l=itemsOf(it.invId,b.k),last=l[l.length-1];
+function cashOf(b,it){if(it.direct)return 0;const l=itemsOf(it.invId,b.k),last=l[l.length-1];
   if(!last||last.b!==b)return r2(+it.refund||0);
   const prev=prevOfCorr(l);return r2(Math.max(0,(+it.refund||0)-(prev?+prev.it.refund||0:0)))}
 function bescheidPay(b){let v=r2(b.items.reduce((a,it)=>a+cashOf(b,it),0));if(b.correction&&b.payout!=null&&v>b.payout+0.004)v=r2(b.payout);return v}
@@ -1663,7 +1663,7 @@ function statusLine(inv,x){
     if(x.k==="bh"&&antragMissing(inv))extra=`<div class="srx"><span class="status">Antragsnummer aus der Beihilfe-App:</span>${antragInput(inv.id,"antraginv",' data-k="bh"')}</div>`}
   else{const b=x.b;bid=b.id;amt=eur(x.received);
     const inDates=x.list.filter(e=>(+e.it.refund||0)>0.004&&e.b.moneyIn).map(e=>e.b.moneyIn).sort();
-    money=x.moneyOpen?WT(`Geld fehlt noch: ${eur(x.openAmt)}`)+(x.openAmt<x.received-0.004?` · ${eur(r2(x.received-x.openAmt))} schon da`:"")
+    money=x.item?.direct?OK(`direkt an ${esc(x.item.direct)} gezahlt`):x.moneyOpen?WT(`Geld fehlt noch: ${eur(x.openAmt)}`)+(x.openAmt<x.received-0.004?` · ${eur(r2(x.received-x.openAmt))} schon da`:"")
       :x.received<=0.004?BD("kein Geld (abgelehnt)"):OK(`Geld da${inDates.length?" am "+dfmt(inDates[inDates.length-1]):""}`);
     money+=` · Bescheid ${dfmt(b.date)}${x.list.length>1?` (${x.list.length} Bescheide)`:""}`;
     if(x.diff>0.004)money+=` · ${BD(eur(x.diff)+" weniger")}${s.cutOk&&!s.obj?" · akzeptiert":""}`;
@@ -1676,6 +1676,7 @@ function payLine(inv,c){
   let st=paid?(c.open<-0.004?BD(`${eur(-c.open)} zu viel überwiesen`):isApo(inv)&&!inv.payment?.date?OK("in der Apotheke bezahlt"):OK(`überwiesen am ${dfmt(inv.payment?.date)}`))
     :(c.overdue?BD("noch nicht überwiesen"):WT("noch nicht überwiesen"))+(c.overdue?` · ${BD("überfällig seit "+dfmt(c.due))}`:c.due?` · fällig ${dfmt(c.due)}`:"");
   if(c.fee>0)st+=` · inkl. ${eur(c.fee)} Mahngebühr`;
+  if(+inv.payment?.direct>0)st+=` · dazu ${eur(inv.payment.direct)} direkt von ${esc(inv.payment.directBy||"der Versicherung")}`;
   return `<div class="srow"><span class="l"><b>Arzt</b><span>${esc(payee(inv)||"Arzt")}</span><span>${st}</span></span><span class="a">${paid?eur(inv.payment?.amount||c.amount):eur(c.open)}</span><span class="chev"></span></div>`;
 }
 /* ---- KI-Hilfe (Cloudflare Worker, siehe worker.js) ---- */
@@ -2405,10 +2406,11 @@ async function applyProofCore(e){
   for(const r of sel)for(const {b} of itemsOf(r.id,k))if(b.manual){const nb=structuredClone(b);nb.items=nb.items.filter(it=>it.invId!==r.id);if(nb.items.length)await saveBescheid(nb,true);else{await dbDel("bescheide",nb.id);S.deleted[nb.id]=nowIso();S.besch=S.besch.filter(x=>x.id!==nb.id)}}
   const onlyOld=sel.every(r=>r.already);
   const b={k,date:e.date,appId:e.appId||null,total:e.total,payout:e.payout,correction:!!e.correction,manual:false,file:{fileId,own:true},
-    items:sel.map(r=>{const inv=S.inv.find(x=>x.id===r.id);const it={invId:r.id,refund:r2(r.amount)};if(r.eligible!=null&&r.eligible<r2(inv.amount)-0.004){it.eligible=r.eligible;if(r.note)it.note=r.note}if(r.ai?.rec)it.aiRec=r.ai.rec;return it}),
+    items:sel.map(r=>{const inv=S.inv.find(x=>x.id===r.id);const it={invId:r.id,refund:r2(r.amount)};if(r.payee)it.direct=r.payee;if(r.eligible!=null&&r.eligible<r2(inv.amount)-0.004){it.eligible=r.eligible;if(r.note)it.note=r.note}if(r.ai?.rec)it.aiRec=r.ai.rec;return it}),
     moneyIn:onlyOld||sel.every(r=>r2(r.amount)<=0)?e.date:null};
   await saveBescheid(b,true);
   for(const r of sel){if(!r.payee)continue;const inv=S.inv.find(x=>x.id===r.id);if(!inv)continue;const c=structuredClone(inv);
+    c.payment={...(c.payment||{}),direct:r2((+c.payment?.direct||0)+(+r.amount||0)),directBy:SN(k)};
     c.log=[...(c.log||[]),{date:e.date,text:`${SN(k)} hat laut Bescheid vom ${dfmt(e.date)} ${eur(+r.amount||0)} direkt an ${r.payee} gezahlt – dieser Teil muss nicht mehr überwiesen werden.`,short:`${SN(k)} zahlt ${eur(+r.amount||0)} direkt an ${r.payee}`}];await saveInvoice(c,true)}
   if(e.aiTake!==false)for(const r of sel){if(!r.ai)continue;const inv=S.inv.find(x=>x.id===r.id);if(!inv)continue;const c=structuredClone(inv);
     c.log=[...(c.log||[]),{date:e.date,text:`KI zum ${SN(k)}-Bescheid vom ${dfmt(e.date)}: ${r.ai.kommentar}`,...(r.ai.status?{short:r.ai.status}:{})}];await saveInvoice(c,true)}
@@ -3321,6 +3323,26 @@ function updateChip(){
 if(LS.get("gdirty")==="1")G.dirty=true;
 async function driveBlob(id){if(!tokenValid()||!id)return null;try{return await (await gfetch(`${API}/${id}?alt=media`)).blob()}catch{return null}}
 
+/* v101: Datenkorrektur nach Abgleich mit dem Sparkasse-Export vom 01.12.2026.
+   AXA hat die Krankenhausrechnungen teils direkt an die Kliniken gezahlt; Olgun hat nur den Rest überwiesen. */
+const FIX101=[
+  {id:"r2026-014",was:{date:"2026-11-12",amount:4265.52},set:{date:"2026-08-25",amount:3412.42,direct:853.1,directBy:"AXA"}},
+  {id:"r2026-016",was:{date:"2026-07-07",amount:4333.07},set:{date:"2026-07-07",amount:3033.15,direct:1299.92,directBy:"AXA"}},
+  {id:"r2026-019",was:{date:"2026-11-12",amount:231.88},set:{date:"2026-10-20",amount:231.88}},
+  {id:"r2026-020",was:{date:"2026-11-12",amount:218.68},set:{date:"2026-10-20",amount:218.68}},
+  {id:"mweu1w89416t4",was:{date:null,amount:28.43},set:{date:"2026-10-10",amount:28.43}}];
+async function fixV101(){let n=0;
+  for(const f of FIX101){const inv=S.inv.find(x=>x.id===f.id);if(!inv)continue;const p=inv.payment||{};
+    if((p.date||null)!==f.was.date||Math.abs((+p.amount||0)-f.was.amount)>0.004||p.direct)continue;
+    const c=structuredClone(inv);c.payment={...p,...f.set};
+    c.log=[...(c.log||[]),{date:today(),text:`Zahlung laut Kontoauszug korrigiert: ${eur(f.set.amount)} überwiesen am ${dfmt(f.set.date)}${f.set.direct?`, ${eur(f.set.direct)} hat ${f.set.directBy} direkt an die Klinik gezahlt`:""}.`,short:"Zahlung laut Kontoauszug korrigiert"}];
+    await saveInvoice(c,true);n++}
+  // AXA-Abrechnung 18.06.2026 (2.153,02 €) ging direkt an die Kliniken, nie aufs Konto
+  for(const b of S.besch){if(b.k!=="pkv"||b.date!=="2026-06-18")continue;
+    if(!b.items.some(it=>["r2026-014","r2026-016"].includes(it.invId)&&!it.direct))continue;
+    const nb=structuredClone(b);for(const it of nb.items)if(["r2026-014","r2026-016"].includes(it.invId))it.direct="die Klinik";await saveBescheid(nb,true);n++}
+  if(n){reindex();G.dirty=true;LS.set("gdirty","1")}}
+
 /* ================= Start ================= */
 (async()=>{
   if(PROD){document.querySelector(".teststrip")?.remove();document.title="PKV & Beihilfe";$("#sub").textContent="";}
@@ -3331,6 +3353,7 @@ async function driveBlob(id){if(!tokenValid()||!id)return null;try{return await 
     S.deleted=(await dbGet("meta","deleted"))?.items||{};S.trash=(await dbGet("meta","trash"))?.items||[];
   }catch(err){$("#list").innerHTML=`<div class="empty">Speicher nicht verfügbar. Bitte nicht im privaten Modus öffnen.</div>`;return}
   reindex();S.loaded=true;
+  await fixV101();
   if(tokenValid()&&!S.settings.driveLinked){S.settings.driveLinked=true;await dbPut("meta",{key:"settings",...S.settings})}
   render();updateChip();
   if(AUTH?.error)toast(AUTH.error==="access_denied"?"Anmeldung abgebrochen":"Anmeldung bei Google fehlgeschlagen ("+AUTH.error+")");
