@@ -797,8 +797,8 @@ function calc(inv){
   const dueSoon=unpaid&&daysLeft!==null&&daysLeft>=0&&daysLeft<=(+S.settings.warnDays||7);
   const todo=pkv.state==="todo"||bh.state==="todo";
   const wait=pkv.state==="wait"||bh.state==="wait";
-  // Geld abwarten nur, solange der Arzt noch nicht bezahlt ist (Regel: erst bezahlen, wenn die Erstattung da ist)
-  const money=unpaid&&(pkv.moneyOpen||bh.moneyOpen);
+  // v99: erledigt erst, wenn der Arzt bezahlt ist UND das Geld von AXA und Beihilfe da ist (Bezahlen vorab übers Unterkonto)
+  const money=pkv.moneyOpen||bh.moneyOpen;
   const step=todo?"einreichen":wait?"bescheid":money?"geld":unpaid?"bezahlen":"erledigt";
   const over=open<-0.004&&!inv.refundDue;
   const tasks=[];
@@ -905,7 +905,7 @@ function bescheidMine(b){return S.person==="alle"||b.items.some(it=>S.inv.find(x
 function counts(rows){
   const nt=c=>c.tasks.filter(t=>t.t!=="bezahlen").length;
   return {zutun:rows.reduce((a,r)=>a+nt(r.c),0),
-    laeuft:rows.filter(r=>r.c.step==="bescheid"||r.c.objOpen).length};
+    laeuft:rows.filter(r=>r.c.step==="bescheid"||r.c.step==="geld"||r.c.objOpen).length};
 }
 // Bescheid wartet auf Geld: Betrag > 0, noch nicht als eingegangen markiert
 function geldOffen(b){return !b.moneyIn&&b.items.some(it=>moneyParts(it.invId,b.k).some(p=>p.b===b))}
@@ -1029,6 +1029,9 @@ function laeuftHtml(rows){
     for(const d of [...g.keys()].sort((a,b)=>b.localeCompare(a))){const list=g.get(d),ago=d?days(d,today()):null;
       const sum=list.reduce((a,{c})=>a+(c.pkv.state==="wait"?c.pkv.expected:0)+(c.bh.state==="wait"?c.bh.expected:0),0);
       h+=grp("w:"+d,d?"Eingereicht am "+dfmt(d):"Ohne Datum",`${ago!==null?(ago===0?"heute":`vor ${ago} Tag${ago===1?"":"en"}`)+" · ":""}${list.length} Rechnung${list.length===1?"":"en"}`,eur(sum),list.map(r=>cardHtml(r,{})).join(""))}}
+  // v99: Bescheid da, Geld fehlt noch – auch wenn der Arzt schon bezahlt ist
+  const gm=rows.filter(r=>r.c.step==="geld").sort((a,b)=>(a.i.invoiceDate||"").localeCompare(b.i.invoiceDate||""));
+  if(gm.length){h+=sectionHead("Warten auf Geld",gm.length);for(const r of gm)h+=cardHtml(r,{})}
   const ob=rows.filter(r=>r.c.objOpen);
   if(ob.length){h+=sectionHead("Widerspruch läuft",ob.length);for(const r of ob)h+=cardHtml(r,{})}
   return h;
@@ -1125,7 +1128,7 @@ function lineText(i,c,task){
   if(task)return taskLine(i,c,task);
   if(c.step==="einreichen"){const w=[c.pkv.state==="todo"&&"AXA",c.bh.state==="todo"&&"Beihilfe"].filter(Boolean);return `Einreichen bei ${w.join(" und ")}${c.bh.state==="todo"&&eheNeeded(i)?" · Formular Ehepartner/in mitschicken":""}`}
   if(c.step==="bescheid"){const w=[c.pkv,c.bh].filter(x=>x.state==="wait").map(x=>`${SN(x.k)} ${eur(x.expected)}`);return `Warten auf Bescheid: ${w.join(" und ")}`}
-  if(c.step==="geld"){const w=[c.pkv,c.bh].filter(x=>x.moneyOpen).map(x=>`${SN(x.k)} ${eur(x.openAmt)}`);return `Warten auf Geld: ${w.join(" und ")}`}
+  if(c.step==="geld"){const w=[c.pkv,c.bh].filter(x=>x.moneyOpen).map(x=>`${SN(x.k)} ${eur(x.openAmt)}`);return `${c.unpaid?"":"Arzt bezahlt · "}Warten auf Geld: ${w.join(" und ")}`}
   if(c.step==="bezahlen")return `Jetzt ${eur(c.open)} an ${payee(i)||"den Arzt"} überweisen`;
   if(c.objOpen)return "Widerspruch eingelegt, Ergebnis offen";
   return "";
@@ -1466,7 +1469,7 @@ function toolbarScroll(){
 function stepDots(c){
   const order=["einreichen","bescheid","geld","bezahlen","erledigt"],at=order.indexOf(c.step);
   const L=["Eingereicht","Bescheid","Geld da","Bezahlt"];
-  return L.map((l,i)=>`<span class="pstep ${i<at?"on":""}${i===at?" now":""}"><i></i>${l}</span>`).join("");
+  return L.map((l,i)=>{const on=i<at||(i===3&&!c.unpaid);return `<span class="pstep ${on?"on":""}${i===at&&!on?" now":""}"><i></i>${l}</span>`}).join("");
 }
 /* ---- Genau ein nächster Schritt ---- */
 function nextHtml(inv,c){
@@ -1481,7 +1484,7 @@ function nextHtml(inv,c){
     return P(`Warten auf den Bescheid von ${w.map(x=>SN(x.k)).join(" und ")}. Ist er da, hier erfassen.`)
       +`<div class="btnrow">${w.map(x=>one("proofcap",`Bescheid ${SN(x.k)} erfassen`,x.k)).join("")}</div>`}
   if(c.step==="geld"){const x=[c.pkv,c.bh].find(y=>y.moneyOpen);const p=x.parts[0],b=p.b,n=b.items.length;
-    return P(`Ist die Erstattung von ${SN(x.k)} auf dem Konto?<br><b>${eur(bescheidPay(b))}</b> laut Bescheid vom ${dfmt(b.date)}${n>1?` (${n} Rechnungen, davon diese ${eur(p.amt)})`:""}.${x.parts.length>1?`<br>Danach kommen noch ${eur(x.parts[1].amt)} mit dem Korrektur-Bescheid vom ${dfmt(x.parts[1].b.date)}.`:""}<br>Erst wenn das Geld da ist, bezahlst du den Arzt.`)
+    return P(`${c.unpaid?"":"Der Arzt ist schon bezahlt. "}Ist die Erstattung von ${SN(x.k)} auf dem Konto?<br><b>${eur(bescheidPay(b))}</b> laut Bescheid vom ${dfmt(b.date)}${n>1?` (${n} Rechnungen, davon diese ${eur(p.amt)})`:""}.${x.parts.length>1?`<br>Danach kommen noch ${eur(x.parts[1].amt)} mit dem Korrektur-Bescheid vom ${dfmt(x.parts[1].b.date)}.`:""}<br>Erst wenn das Geld da ist, bezahlst du den Arzt.`)
       +`<div class="btnrow"><button type="button" class="btn primary" data-act="bmoney" data-bid="${esc(b.id)}">Ja, Geld ist da</button></div>`}
   if(c.step==="bezahlen"||S.edit.showPay)return paySection(inv,c);
   if(c.klaeren.length)return P("Ablauf fertig. Offen ist nur noch der Punkt unter „Zu klären“.");
