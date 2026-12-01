@@ -632,6 +632,7 @@ details.fold>*+*{margin-top:10px}
 <input type="file" id="pick" accept="image/*,application/pdf" hidden>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <input type="file" id="pickBackup" accept="application/json,.json" hidden>
+<input type="file" id="pickCsv" accept=".csv,.CSV,text/csv,text/comma-separated-values,application/vnd.ms-excel" hidden>
 <div id="sheetHost"></div>
 <div id="toast" class="toast" hidden></div>
 <script>
@@ -1078,7 +1079,7 @@ function kontoHtml(){
   const mv=kontoMoves(),st=kontoStand();
   h+=`<div class="h-money"><div class="hd"><span>Stand laut App</span><b style="font-size:26px">${eur(st)}</b></div>
     <span class="status">Abgeglichen am ${dfmt(k.date)} mit ${eur(k.start)}. Weicht dein Konto ab, gleich den Stand ab.</span>
-    ${S.kontoEdit?"":`<button type="button" class="h-more" data-act="kontoedit">Stand abgleichen</button>`}</div>`;
+    ${S.kontoEdit?"":`<div class="btnrow"><button type="button" class="btn" data-act="csvpick">Kontoauszug einlesen (CSV)</button><button type="button" class="h-more" data-act="kontoedit">Stand abgleichen</button></div>`}</div>`;
   // v97: zu überweisen – fällige oder bald fällige Rechnungen (Warnfrist aus den Einstellungen), nach Fälligkeit,
   // nur so viele, wie das Unterkonto deckt. Unabhängig davon, ob die Erstattung schon da ist (Mahnung vermeiden).
   const due=S.inv.map(i=>({i,c:calc(i)})).filter(x=>x.c.unpaid&&(x.c.overdue||x.c.dueSoon)).sort((a,b)=>a.c.due.localeCompare(b.c.due));
@@ -1106,6 +1107,59 @@ async function kontoSave(){
   S.settings.konto={start:v,date:d,excl:[...new Set(excl)],hist:hist.slice(-20)};S.kontoEdit=false;
   await saveSettings();toast("Stand gespeichert");render()}
 /* ---- Archiv: erledigte Rechnungen und alle Bescheide ---- */
+/* ================= Kontoauszug (v100): Sparkasse-CSV einlesen, „Geld ist da“ automatisch =================
+   AXA: Begünstigter „AXA …“, Verwendungszweck „…/Abr.-Datum TT.MM.JJ“ = Datum der Abrechnung, Betrag = Auszahlung.
+   Beihilfe: Verwendungszweck „Beihilfe“ (oft mit „AppAntrag-Id 990 4292“), Betrag = Auszahlung, teils in mehreren Teilen.
+   Zugeordnet werden nur Bescheide, deren Geld noch offen ist. „Geld ist da“ bekommt das Buchungsdatum. */
+function csvRows(text){
+  const lines=text.replace(/\r/g,"").split("\n").filter(l=>l.trim());if(!lines.length)return [];
+  const split=l=>{const out=[];let cur="",q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'&&l[i+1]==='"'){cur+='"';i++}else if(ch==='"')q=false;else cur+=ch}else if(ch==='"')q=true;else if(ch===";"){out.push(cur);cur=""}else cur+=ch}out.push(cur);return out};
+  const head=split(lines[0]).map(h=>h.trim().toLowerCase());
+  const col=n=>head.findIndex(h=>h.startsWith(n));
+  const ci={d:col("buchungstag"),vz:col("verwendungszweck"),who:col("beguenstigter"),amt:col("betrag")};
+  if(ci.d<0||ci.amt<0)return null;
+  return lines.slice(1).map(split).map(r=>{const d=(r[ci.d]||"").trim().match(/^(\d{2})\.(\d{2})\.(\d{2,4})$/);if(!d)return null;
+    const y=d[3].length===2?"20"+d[3]:d[3];
+    return {date:`${y}-${d[2]}-${d[1]}`,vz:(r[ci.vz]||"").trim(),who:(r[ci.who]||"").trim(),amt:r2(+String(r[ci.amt]||"").replace(/\./g,"").replace(",","."))}}).filter(Boolean)}
+function bankMatch(rows){
+  const days2=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+  const axa=rows.filter(r=>r.amt>0&&/axa/i.test(r.who)),bh=rows.filter(r=>r.amt>0&&/beihilfe/i.test(r.vz));
+  for(const r of axa){const m=r.vz.match(/Abr\.-Datum\s*(\d{2})\.(\d{2})\.(\d{2})/);r.abr=m?`20${m[3]}-${m[2]}-${m[1]}`:null}
+  for(const r of bh){const m=r.vz.match(/AppAntrag-Id\s*([\d ]+)/i);r.app=m?m[1].replace(/\s/g,""):null}
+  const open=S.besch.filter(b=>!b.moneyIn&&bescheidPay(b)>0.004).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+  const used=new Set(),hits=[];
+  const take=(b,list)=>{list.forEach(r=>used.add(r));hits.push({b,rows:list,date:list.map(r=>r.date).sort().pop()})};
+  for(const b of open){const v=bescheidPay(b);const eq=r=>!used.has(r)&&Math.abs(r.amt-v)<0.005;
+    if(b.k==="pkv"){const r=axa.find(r=>eq(r)&&r.abr===b.date)||axa.find(r=>eq(r)&&days2(b.date,r.date)>=-3&&days2(b.date,r.date)<=21);if(r)take(b,[r]);continue}
+    const ids=[b.appId,...(b.items||[]).flatMap(it=>{const inv=S.inv.find(x=>x.id===it.invId);return inv?[inv.bh?.antrag,...(inv.bh?.antragPrev||[])]:[]})].filter(Boolean).map(String);
+    let r=bh.find(r=>eq(r)&&r.app&&ids.includes(r.app))||bh.find(r=>eq(r)&&days2(b.date,r.date)>=-7&&days2(b.date,r.date)<=30);
+    if(r){take(b,[r]);continue}
+    // in Teilen überwiesen: bis zu 4 Buchungen im Zeitraum, die zusammen den Betrag ergeben
+    const pool=bh.filter(r=>!used.has(r)&&r.amt<v&&days2(b.date,r.date)>=-7&&days2(b.date,r.date)<=30).slice(0,14);
+    let found=null;const rec=(i,sum,pick)=>{if(found)return;if(Math.abs(sum-v)<0.005&&pick.length>1){found=[...pick];return}if(pick.length===4||i>=pool.length||sum>v+0.005)return;
+      rec(i+1,sum+pool[i].amt,[...pick,pool[i]]);rec(i+1,sum,pick)};rec(0,0,[]);
+    if(found)take(b,found)}
+  const done=S.besch.filter(b=>b.moneyIn).map(bescheidPay);
+  const rest=[...axa,...bh].filter(r=>!used.has(r)&&r.date>=addDays(today(),-60)&&!done.some(v=>Math.abs(v-r.amt)<0.005));
+  return {hits,rest,axa:axa.length,bh:bh.length}}
+async function csvImport(file){
+  const buf=await file.arrayBuffer();let text;
+  try{text=new TextDecoder("utf-8",{fatal:true}).decode(buf)}catch{text=new TextDecoder("windows-1252").decode(buf)}
+  const rows=csvRows(text);if(!rows){toast("Das ist keine Umsatz-CSV der Sparkasse");return}
+  const m=bankMatch(rows);S.csvHits=m.hits;
+  const line=h=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--sunken)"><input type="checkbox" data-ch="${esc(h.b.id)}" checked style="margin-top:3px"><span><b>${SN(h.b.k)}-Bescheid vom ${dfmt(h.b.date)} · ${eur(bescheidPay(h.b))}</b><br><span class="status">${h.rows.length>1?`in ${h.rows.length} Teilen: `:""}${h.rows.map(r=>`${dfmt(r.date)} ${eur(r.amt)}`).join(" + ")}</span></span></label>`;
+  sheet("Kontoauszug",`<div class="sec"><p class="status" style="margin:0 0 6px">${rows.length} Buchungen gelesen, davon ${m.axa} von AXA und ${m.bh} von der Beihilfe.</p>
+    ${m.hits.length?`<h3>Geld ist da – ${m.hits.length} Bescheid${m.hits.length===1?"":"e"}</h3>${m.hits.map(line).join("")}<p class="status" style="margin:8px 0 0">„Geld ist da“ bekommt das Buchungsdatum und zählt im Reiter Konto dazu. Häkchen weg, wenn etwas nicht stimmt.</p>`
+      :`<p style="margin:0">Kein offener Bescheid passt zu einer Buchung. Das Geld ist also noch nicht da.</p>`}
+    ${m.rest.length?`<details style="margin-top:10px"><summary class="status">${m.rest.length} Buchung${m.rest.length===1?"":"en"} der letzten 60 Tage ohne offenen Bescheid</summary>${m.rest.map(r=>`<div class="status" style="padding:4px 0">${dfmt(r.date)} · ${eur(r.amt)} · ${esc(r.vz)}</div>`).join("")}</details>`:""}</div>`,
+    `<button type="button" class="btn" data-act="csvclose">Schließen</button>`);
+  $("#scrim").addEventListener("click",async ev=>{const a=ev.target.closest("[data-act]")?.dataset.act;
+    if(a==="csvclose"){closeSheet();return}
+    if(a==="csvtake"){const on=new Set([...document.querySelectorAll("[data-ch]:checked")].map(x=>x.dataset.ch));let n=0;
+      for(const h of S.csvHits)if(on.has(h.b.id)){const nb=structuredClone(h.b);nb.moneyIn=h.date;await saveBescheid(nb,true);n++}
+      S.csvHits=null;closeSheet();render();scheduleSync();toast(n?`${n} Bescheid${n===1?"":"e"}: Geld ist da`:"Nichts übernommen")}});
+  if(m.hits.length){const f=$("#scrim .sheet")?.querySelector(".sec");f?.insertAdjacentHTML("beforeend",`<div class="btnrow" style="margin-top:10px"><button type="button" class="btn primary" data-act="csvtake">Übernehmen</button></div>`)}
+}
 function archivHtml(rows){
   let h=`<nav class="chips" aria-label="Archiv"><button type="button" class="chip" data-arch="rechnungen" aria-pressed="${S.archiv==="rechnungen"}">Rechnungen</button><button type="button" class="chip" data-arch="bescheide" aria-pressed="${S.archiv==="bescheide"}">Bescheide</button></nav>`;
   if(S.archiv==="bescheide"){
@@ -1292,6 +1346,7 @@ document.addEventListener("click",e=>{
     if(act==="settings")return openSettings();
     if(act==="ovopen")return overviewSheet(a.dataset.f||"in");
     if(act==="kontosave")return kontoSave();
+    if(act==="csvpick"){$("#pickCsv").value="";return $("#pickCsv").click()}
     if(act==="kontoedit"){S.kontoEdit=true;return render()}
     if(act==="kontocancel"){S.kontoEdit=false;return render()}
     if(act==="syncforce"){if(a.dataset.confirm!=="1"){a.dataset.confirm="1";a.textContent="Wirklich? Nochmal tippen";return}G.force=true;G.err=null;G.guard=null;renderBanner();return syncNow()}
@@ -1306,6 +1361,7 @@ document.addEventListener("click",e=>{
     if(S.select&&c.dataset.sel){S.select.has(id)?S.select.delete(id):S.select.add(id);return render()}
     openView(id,c.dataset.task||null);}
 });
+$("#pickCsv").addEventListener("change",e=>{const f=e.target.files?.[0];if(f)csvImport(f)});
 $("#btnAdd").addEventListener("click",async()=>{const r=await scanDocument("Rechnung scannen");if(r)openNew(r)});
 function addMenu(open){const m=$("#addMenu"),b=$("#btnAddMore");m.hidden=!open;b.setAttribute("aria-expanded",String(open))}
 $("#btnAddMore").addEventListener("click",e=>{e.stopPropagation();addMenu($("#addMenu").hidden)});
