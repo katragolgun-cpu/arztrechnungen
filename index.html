@@ -900,8 +900,9 @@ const AREA_ICON={
 function rowsFor(){const rows=S.inv.map(i=>({i,c:calc(i)}));return S.person==="alle"?rows:rows.filter(r=>r.i.patient===S.person)}
 function bescheidMine(b){return S.person==="alle"||b.items.some(it=>S.inv.find(x=>x.id===it.invId)?.patient===S.person)}
 function counts(rows){
-  return {zutun:rows.reduce((a,r)=>a+r.c.tasks.length,0),
-    laeuft:rows.filter(r=>r.c.step==="bescheid"||r.c.objOpen||r.c.pkv.moneyOpen||r.c.bh.moneyOpen).length};
+  const nt=c=>c.tasks.filter(t=>t.t!=="bezahlen").length;
+  return {zutun:rows.reduce((a,r)=>a+nt(r.c),0),
+    laeuft:rows.filter(r=>r.c.step==="bescheid"||r.c.objOpen).length};
 }
 // Bescheid wartet auf Geld: Betrag > 0, noch nicht als eingegangen markiert
 function geldOffen(b){return !b.moneyIn&&b.items.some(it=>moneyParts(it.invId,b.k).some(p=>p.b===b))}
@@ -929,7 +930,7 @@ function render(){
   document.body.classList.toggle("home",S.area==="zutun"&&!S.searchOpen&&!S.select);
   renderSummary(rows);renderBanner();
   const n=counts(rows);
-  if(PROD&&S.loaded){const all=S.inv.reduce((a,i)=>a+calc(i).tasks.length,0);try{if(navigator.setAppBadge){all?navigator.setAppBadge(all):navigator.clearAppBadge()}}catch{}}
+  if(PROD&&S.loaded){const all=S.inv.reduce((a,i)=>a+calc(i).tasks.filter(t=>t.t!=="bezahlen").length,0);try{if(navigator.setAppBadge){all?navigator.setAppBadge(all):navigator.clearAppBadge()}}catch{}}
   const noCnt=id=>id==="archiv"||id==="konto";
   $("#bnav").innerHTML=AREAS.map(a=>{const c=noCnt(a.id)?0:n[a.id],on=!S.searchOpen&&a.id===S.area;
     return `<button type="button" data-area="${a.id}" class="${c||noCnt(a.id)?"":"zero"}" aria-current="${on}" aria-label="${esc(a.label)}${noCnt(a.id)?"":": "+c}"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${AREA_ICON[a.id]}</svg></span>${c?`<span class="n">${c}</span>`:""}<span>${esc(a.label)}</span></button>`}).join("");
@@ -971,6 +972,7 @@ const TASK_SHORT={r_ehe:"Formular Ehepartner/in nachreichen",r_doppelt:"Doppelt 
 function homeTasks(rows){
   const out=[];
   for(const {i,c} of rows)for(const t of c.tasks){
+    if(t.t==="bezahlen")continue; // v97: Bezahlen nur noch im Reiter Konto
     let sub,warn=false;
     if(t.t==="einreichen"){const s=[c.pkv,c.bh].filter(x=>x.state==="todo").map(x=>SN(x.k));sub=s.length===2?"Einreichen":`Einreichen bei ${s[0]}`}
     else if(t.t==="bezahlen"){sub=`${eur(c.open)} bezahlen${c.due?` bis ${dfmt(c.due).slice(0,6)}`:""}`;warn=c.overdue||c.dueSoon;if(c.overdue)sub+=" · überfällig"}
@@ -983,7 +985,6 @@ const CHEV=`<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentCol
 function homeHtml(rows){
   const tasks=homeTasks(rows),m=moneyModel(rows),AG=antragGroups(rows);
   const W=[...m.way.values()],wSum=tot(W),inSum=wSum+tot([...m.req.values()]);
-  const nextDue=m.pay.map(x=>({x,c:calc(x.i)})).filter(o=>o.c.due).sort((a,b)=>a.c.due.localeCompare(b.c.due))[0];
   let h=`<section class="h-sec"><h2>Was muss ich tun?</h2>`;
   if(AG.length)h+=`<div class="h-box">${AG.map(([d,list])=>`<div class="h-task antrag"><span class="t"><b>Antragsnummer eintragen</b><span>Beihilfe vom ${dfmt(d)} · ${list.map(x=>esc(title(x).split(" (")[0])+" ("+esc(x.patient)+")").join(", ")}</span></span>${antragInput(d,"antragsave")}</div>`).join("")}</div>`;
   if(tasks.length)h+=`<div class="h-box">${tasks.map(x=>`<button type="button" class="h-task h-row" data-open="${esc(x.i.id)}">${ini(x.i.patient)}<span class="t"><b>${esc(title(x.i))}</b><span${x.warn?' class="warn"':""}>${esc(x.i.patient)} · ${esc(x.sub)}</span></span>${CHEV}</button>`).join("")}</div>`;
@@ -994,20 +995,13 @@ function homeHtml(rows){
   h+=line("in","Kommt rein",inSum,inSum<=0.004?"nichts offen":wSum>0.004?`${eur(wSum)} mit Bescheid, Rest geschätzt`:"Bescheid fehlt noch · geschätzt");
   for(const g of W)if(g.bid)h+=`<div class="h-hi"><div><b>${esc(g.lab)}</b><span>${g.items.length} Rechnung${g.items.length>1?"en":""} · ${eur(g.amt)}${g.total&&g.total-g.amt>0.004?` <span style="opacity:.75">(Korrektur, gesamt ${eur(g.total)})</span>`:""}</span></div><button type="button" class="btn go" data-act="bmoney" data-bid="${esc(g.bid)}">Geld ist da</button></div>`;
   h+=line("you","Wartet auf dich",tot(m.you),m.you.length?"kommt, wenn du handelst":"nichts offen");
-  const od=nextDue&&nextDue.c.overdue;
-  h+=line("pay","Geht raus an Ärzte",tot(m.pay),nextDue?`${esc(title(nextDue.x.i).split(" (")[0])} ${od?"überfällig seit":"fällig"} ${dfmt(nextDue.c.due)}`:"nichts offen",nextDue&&(od||nextDue.c.dueSoon)?"warn":"");
   if(tot(m.old)>0.004)h+=line("old","Geld prüfen",tot(m.old),"Bescheid älter als 3 Wochen, Eingang nie bestätigt","warn");
   h+=`</div></section>`;
   return h;
 }
 /* ---- Zu tun: was ich selbst machen muss ---- */
 function zutunHtml(rows){
-  const t=guideTasks(rows);
   let h="";
-  if(t.length)h+=`<div class="guidecard"><div class="gl"><b>${t.length} Aufgabe${t.length===1?"":"n"}</b><span>${esc(guideSummary(t))}</span></div><button type="button" class="btn primary" data-act="guidestart">Los geht's</button></div>`;
-  if(S.settings.aiKey)h+=`<div class="btnrow" style="margin:0 0 10px"><button type="button" class="btn" data-act="aioverview">KI-Überblick: Was steht an?</button></div>`;
-  const gm=rows.filter(r=>r.c.pkv.moneyOpen||r.c.bh.moneyOpen).length;
-  if(gm)h+=`<button type="button" class="hint" data-area="laeuft">${gm} Rechnung${gm===1?" wartet":"en warten"} auf das Geld. Ist es da? Unter <b>Läuft</b> bestätigen, danach kannst du bezahlen.</button>`;
   const ein=rows.filter(r=>r.c.step==="einreichen").sort((a,b)=>(a.i.invoiceDate||"").localeCompare(b.i.invoiceDate||""));
   const bez=rows.filter(r=>r.c.step==="bezahlen").sort((a,b)=>(a.c.due||"9").localeCompare(b.c.due||"9"));
   const kl=rows.flatMap(r=>r.c.klaeren.map(x=>({...r,task:x}))).sort((a,b)=>taskOrder(a.task)-taskOrder(b.task)||(a.i.invoiceDate||"").localeCompare(b.i.invoiceDate||""));
@@ -1032,11 +1026,6 @@ function laeuftHtml(rows){
     for(const d of [...g.keys()].sort((a,b)=>b.localeCompare(a))){const list=g.get(d),ago=d?days(d,today()):null;
       const sum=list.reduce((a,{c})=>a+(c.pkv.state==="wait"?c.pkv.expected:0)+(c.bh.state==="wait"?c.bh.expected:0),0);
       h+=grp("w:"+d,d?"Eingereicht am "+dfmt(d):"Ohne Datum",`${ago!==null?(ago===0?"heute":`vor ${ago} Tag${ago===1?"":"en"}`)+" · ":""}${list.length} Rechnung${list.length===1?"":"en"}`,eur(sum),list.map(r=>cardHtml(r,{})).join(""))}}
-  // Je Rechnung eine Karte: AXA und Beihilfe untereinander, jeweils mit „Geld da“
-  const gm=rows.filter(r=>r.c.pkv.moneyOpen||r.c.bh.moneyOpen).sort((a,b)=>(a.i.invoiceDate||"").localeCompare(b.i.invoiceDate||""));
-  h+=sectionHead("Warten auf Geld",gm.length);
-  if(!gm.length)h+=`<div class="empty">Keine Rechnung wartet auf den Geldeingang.</div>`;
-  for(const r of gm)h+=moneyCardHtml(r);
   const ob=rows.filter(r=>r.c.objOpen);
   if(ob.length){h+=sectionHead("Widerspruch läuft",ob.length);for(const r of ob)h+=cardHtml(r,{})}
   return h;
@@ -1053,20 +1042,6 @@ function bcardHtml(b,withMoney){
     ${withMoney?`<div class="btnrow"><button type="button" class="btn primary" data-act="bmoney" data-bid="${esc(b.id)}">Geld ist da</button></div>`:""}</div>`;
 }
 // Karte „Warten auf Geld“: eine Rechnung, beide Seiten
-function moneyCardHtml({i,c}){
-  const line=x=>{
-    if(x.state==="na")return "";
-    const n=SN(x.k);
-    if(x.moneyOpen)return x.parts.map(p=>{const others=p.b.items.filter(it=>it.invId!==i.id).length;
-      return `<div class="mline"><div><b>${n} ${eur(p.amt)}</b><div class="status">Bescheid vom ${dfmt(p.b.date)}${others?` · zusammen mit ${others} weiteren Rechnung${others===1?"":"en"}, Überweisung ${eur(bescheidPay(p.b))}`:""}</div></div><button type="button" class="btn primary" data-act="bmoney" data-bid="${esc(p.b.id)}">Geld da</button></div>`}).join("");
-    if(x.state==="done")return `<div class="mline"><div>${n} ${eur(x.received)}<div class="status" style="color:var(--ok)">${x.b.moneyIn?"Geld da am "+dfmt(x.b.moneyIn):"kein Geld erwartet"}</div></div></div>`;
-    return `<div class="mline"><div>${n} ${eur(x.expected)}<div class="status">${x.state==="wait"?"Bescheid fehlt noch":"noch nicht eingereicht"}</div></div></div>`;
-  };
-  return `<div class="bcard"><button type="button" class="bmain" data-open="${esc(i.id)}"><div class="row1"><div class="who"><div class="prov">${esc(title(i))}</div>${i.billing?`<div class="via">über ${esc(i.billing)}</div>`:""}
-    <div class="meta"><span class="pchip">${avatarFor(i.patient)}${esc(i.patient||"?")}</span>${dfmt(i.invoiceDate)}</div></div><div class="amt">${eur(c.amount)}</div></div></button>
-    ${line(c.pkv)}${line(c.bh)}</div>`;
-}
-/* ---- Archiv: erledigte Rechnungen und alle Bescheide ---- */
 /* ================= Konto (v97): Unterkonto für Erstattungen =================
    Erstattungen kommen aufs Girokonto und werden aufs Unterkonto geschoben; für Arztzahlungen zurück aufs Girokonto.
    Stand = Startwert + „Geld ist da“ (Auszahlungsbetrag je Bescheid) − Arztzahlungen, jeweils nach dem Abgleich.
@@ -1108,6 +1083,8 @@ function kontoHtml(){
   else{const ps=r2(st-left);
     h+=`<div class="h-task"><span class="t"><b>${pay.length?`${eur(ps)} jetzt überweisen`:"Unterkonto reicht für keine fällige Rechnung"}</b><span>fällig in den nächsten ${wd} Tagen · danach bleiben ${eur(left)}${skip.length?` · <span style="color:var(--error)">${skip.length} weitere fällig (${eur(r2(skip.reduce((a,x)=>a+x.c.open,0)))}), dafür reicht es nicht</span>`:""}</span></span></div>`;
     h+=pay.map(({i,c})=>`<button type="button" class="h-task h-row" data-openpay="${esc(i.id)}">${ini(i.patient)}<span class="t"><b>${esc(title(i))}</b><span>${esc(i.patient)} · ${c.overdue?`<span style="color:var(--error)">überfällig seit ${dfmt(c.due)}</span>`:`fällig ${dfmt(c.due)}`}${c.step==="bezahlen"?"":" · Erstattung noch offen"}</span></span><b style="font-variant-numeric:tabular-nums;white-space:nowrap">${eur(c.open)}</b></button>`).join("")}
+  const allOpen=S.inv.map(calc).filter(c=>c.unpaid);
+  if(allOpen.length)h+=`<div class="h-task"><span class="t"><b>Insgesamt offen bei Ärzten: ${eur(r2(allOpen.reduce((a,c)=>a+c.open,0)))}</b><span>${allOpen.length} Rechnung${allOpen.length===1?"":"en"}, auch später fällige</span></span></div>`;
   h+=`</div>`;
   h+=`</section><section class="h-sec"><h2>Bewegungen</h2><div class="h-box">`;
   h+=mv.length?mv.map(m=>`<div class="h-task"><span class="t"><b>${esc(m.lab)}</b><span>${dfmt(m.date)} · ${esc(m.sub)}</span></span><b style="font-variant-numeric:tabular-nums;white-space:nowrap;color:${m.amt<0?"var(--error)":"var(--green)"}">${m.amt<0?"−":"+"}${eur(Math.abs(m.amt))}</b></div>`).join("")
@@ -1122,6 +1099,7 @@ async function kontoSave(){
   const hist=[...(S.settings.konto?.hist||[])];if(S.settings.konto)hist.push({date:S.settings.konto.date,start:S.settings.konto.start,stand:kontoStand()});
   S.settings.konto={start:v,date:d,excl:[...new Set(excl)],hist:hist.slice(-20)};S.kontoEdit=false;
   await saveSettings();toast("Stand gespeichert");render()}
+/* ---- Archiv: erledigte Rechnungen und alle Bescheide ---- */
 function archivHtml(rows){
   let h=`<nav class="chips" aria-label="Archiv"><button type="button" class="chip" data-arch="rechnungen" aria-pressed="${S.archiv==="rechnungen"}">Rechnungen</button><button type="button" class="chip" data-arch="bescheide" aria-pressed="${S.archiv==="bescheide"}">Bescheide</button></nav>`;
   if(S.archiv==="bescheide"){
@@ -1206,12 +1184,9 @@ function overviewSheet(focus){
   const wSum=tot(W),rSum=tot(R);
   const inS=[wSum>0.004?`${eur(wSum)} kommen in den nächsten Tagen`:"",rSum>0.004?`ca. ${eur(rSum)} sind beantragt, der Bescheid fehlt noch`:""].filter(Boolean).join(", ")+".";
   const yS=you.length?`Dieses Geld kommt erst, wenn du etwas tust (${you.length} Rechnung${you.length>1?"en":""}).`:"Nichts zu tun.";
-  const nextDue=pay.filter(x=>x.i.dueDate).sort((a,b)=>a.i.dueDate.localeCompare(b.i.dueDate))[0];
-  const pS=pay.length?`${pay.length} Rechnung${pay.length>1?"en":""} noch nicht bezahlt${nextDue?`, die nächste ist am ${dfmt(nextDue.i.dueDate)} fällig`:""}.`:"Alles bezahlt.";
   sheet("Überblick",`
     ${block("in","Kommt rein",wSum+rSum,inS,[...W,...R].map(grp).join("")||`<p class="status">Nichts.</p>`)}
     ${block("you","Wartet auf dich",tot(you),yS,you.sort((a,b)=>b.amt-a.amt).map(inv).join(""))}
-    ${block("pay","Geht raus an Ärzte",tot(pay),pS,pay.sort((a,b)=>(a.i.dueDate||"9").localeCompare(b.i.dueDate||"9")).map(inv).join(""))}
     ${old.length?block("old","Geld prüfen",tot(old),"Bescheid älter als 3 Wochen, Geldeingang nie bestätigt. Bitte im Konto prüfen.",old.map(inv).join("")):""}
   `,`<button type="button" class="btn" data-act="ovclose">Schließen</button>`);
   $("#scrim").addEventListener("click",async ev=>{const mb=ev.target.closest("[data-ovmoney]");if(mb){await moneyIn(mb.dataset.ovmoney);closeSheet();render();return overviewSheet("in")}
@@ -1240,12 +1215,6 @@ function renderBanner(){
 function guideTasks(rows=rowsFor()){
   return rows.flatMap(r=>r.c.tasks.map(x=>({id:r.i.id,key:taskKey(x),t:x.t,i:r.i,c:r.c})))
     .sort((a,b)=>taskOrder(a)-taskOrder(b)||(a.t==="bezahlen"?(a.c.due||"9").localeCompare(b.c.due||"9"):(a.i.invoiceDate||"").localeCompare(b.i.invoiceDate||"")));
-}
-function guideSummary(t){const n={};for(const x of t){const g=x.t==="einreichen"||x.t==="bezahlen"?x.t:"klaeren";n[g]=(n[g]||0)+1}
-  return [n.einreichen&&`${n.einreichen} × einreichen`,n.bezahlen&&`${n.bezahlen} × bezahlen`,n.klaeren&&`${n.klaeren} × klären`].filter(Boolean).join(" · ")}
-function guideStart(){
-  const t=guideTasks();if(!t.length){toast("Gerade nichts zu tun");return}
-  S.guide={items:t.map(x=>({id:x.id,key:x.key,t:x.t})),i:0};openView(S.guide.items[0].id,S.guide.items[0].key);
 }
 function guideOpen(it){const inv=S.inv.find(x=>x.id===it.id);return !!inv&&hasTask(calc(inv),it.key)}
 function guideNext(){
@@ -1313,8 +1282,6 @@ document.addEventListener("click",e=>{
     if(act==="bulk")return bulkSubmit(a.dataset.k);
     if(act==="antragsave"){const d=a.dataset.d;const ids=S.inv.filter(i=>antragMissing(i)&&i.bh.submitted===d).map(i=>i.id);return saveAntrag(d,ids).then(n=>{if(n)render()})}
     if(act==="proofstart")return startProof(a.dataset.k);
-    if(act==="guidestart")return guideStart();
-    if(act==="aioverview")return aiOverview();
     if(act==="bmoney")return moneyIn(a.dataset.bid);
     if(act==="settings")return openSettings();
     if(act==="ovopen")return overviewSheet(a.dataset.f||"in");
@@ -1340,7 +1307,7 @@ document.addEventListener("click",e=>{if(!$("#addMenu").hidden&&!e.target.closes
 $("#addMenu").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(!b)return;addMenu(false);const k=b.dataset.add;
   if(k==="file"){const p=$("#pick");p.value="";p.onchange=()=>{const f=p.files[0];if(f)openNew({file:f})};p.click();return}
   startProof(k)});
-$("#sumBar").addEventListener("click",ev=>{const f=ev.target.closest("[data-ov]")?.dataset.ov;overviewSheet({way:"in",req:"in"}[f]||f||"in")});
+$("#sumBar").addEventListener("click",ev=>{const f=ev.target.closest("[data-ov]")?.dataset.ov;if(f==="pay"){S.area="konto";closeSearch();render();window.scrollTo({top:0});return}overviewSheet({way:"in",req:"in"}[f]||f||"in")});
 $("#btnSettings").addEventListener("click",()=>openSettings());
 function closeSearch(){S.searchOpen=false;S.q="";$("#q").value="";$("#qClear").hidden=true;$("#searchRow").hidden=true;$("#btnSearch").setAttribute("aria-pressed","false")}
 $("#btnSearch").addEventListener("click",()=>{if(S.searchOpen)closeSearch();else{S.searchOpen=true;S.select=null;$("#searchRow").hidden=false;$("#btnSearch").setAttribute("aria-pressed","true");$("#q").focus()}render()});
@@ -1669,24 +1636,6 @@ function aiHtml(inv,c){
     <label class="f">Eigene Frage<input id="aiQ" placeholder="z. B. Muss ich die Mahngebühr selbst zahlen?" value="${esc(a.q||"")}"></label>
     <div class="btnrow"><button type="button" class="btn primary" data-act="aiask">Fragen</button></div>
     ${a.busy?`<p class="status">Die KI denkt nach …</p>`:a.err?`<p class="status" style="color:var(--bad)">${esc(a.err)}</p>`:a.answer?`<div class="status" style="white-space:pre-wrap;margin-top:6px;color:var(--ink,inherit)">${esc(a.answer)}</div><p class="status" style="margin:4px 0 0;font-size:12px">Antwort einer KI – bei wichtigen Entscheidungen den Bescheid selbst prüfen.</p>`:""}`;
-}
-async function aiOverview(){
-  const open=S.inv.map(i=>({i,c:calc(i)})).filter(r=>r.c.step!=="erledigt");
-  sheet("KI-Überblick",`<div class="sec"><p class="status" style="margin:0">Die KI liest ${open.length} offene Rechnungen …</p></div>`,`<button type="button" class="btn" data-act="close">Schließen</button>`);
-  const lines=open.map(({i,c})=>{const s=[c.bh,c.pkv].filter(x=>x.state!=="na").map(x=>`${SN(x.k)} ${x.state==="todo"?"nicht eingereicht":x.state==="wait"?`wartet seit ${dfmt(x.s.submitted)}`:`${eur(x.received)} von ${eur(x.expected)} erstattet${x.moneyOpen?", Geld noch nicht bestätigt":""}`}`).join("; ");
-    const last=[...(i.log||[])].pop();
-    return `- ${i.patient}: ${title(i)}, ${dfmt(i.invoiceDate)}, ${eur(c.amount)}. Schritt: ${STEP_LABEL[c.step]}. Aufgaben: ${c.tasks.map(t=>TASK_LABEL[t.t]).join("; ")||"keine"}. ${s}. ${c.unpaid?`Beim Arzt offen ${eur(c.open)}${i.dueDate?`, fällig ${dfmt(i.dueDate)}`:""}`:"Arzt bezahlt"}.${last?` Zuletzt: ${dfmt(last.date)} ${last.text.slice(0,140)}`:""}`}).join("\n");
-  const q=`Heute ist der ${dfmt(today())}. Gib einen kurzen Überblick über die offenen Arztrechnungen der Familie, sortiert nach Dringlichkeit:
-1. Was ist heute oder bald zu tun (mit Rechnung und Grund)?
-2. Worauf wird gewartet, und wo ist es ungewöhnlich lange (Bescheid über 4 Wochen)?
-3. Was bald fällig wird.
-Kurze Stichpunkte, höchstens 12 Zeilen, keine Wiederholungen, nichts erfinden.`;
-  let body;
-  try{const ans=await aiCall(q,"Offene Rechnungen:\n"+lines.slice(0,11500)+"\n\nRegeln: Arzt erst bezahlen, wenn die Erstattung da ist. Beihilfe-Widerspruch 1 Monat ab Bescheid.",900);
-    body=`<div class="sec"><div style="white-space:pre-wrap;line-height:1.5">${esc(typeof ans==="string"?ans:JSON.stringify(ans,null,1))}</div><p class="status" style="margin:8px 0 0;font-size:12px">Antwort einer KI auf Basis der App-Daten – bei Geld und Fristen bitte selbst prüfen.</p></div>`}
-  catch(err){body=`<div class="sec"><p class="status" style="margin:0;color:var(--bad)">${esc(err.message||"Fehler bei der KI-Anfrage")}</p></div>`}
-  sheet("KI-Überblick",body,`<button type="button" class="btn" data-act="close">Schließen</button>`);
-  $("#scrim")?.addEventListener("click",ev=>{if(ev.target.closest('[data-act="close"]'))closeSheet()});
 }
 const AI_SKIP=new Set(["aiask","aisuggest","aisugdo","aisugno","logadd","logsave","logno","issueadd","issuesave","issueno","edit","del","close","copy","copytxt","bopen","cancel","save","guidestart","gstop","gnext","giroshare","subshare","dupopen"]);
 async function aiSuggest(inv){
