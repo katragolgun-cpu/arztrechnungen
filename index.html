@@ -720,13 +720,14 @@ function side(inv,k){
   const received=last?r2(last.it.refund):0;
   const diff=last?r2(expected-received):0;
   const b=last?.b||null;
-  const moneyOpen=!!(last&&received>0.004&&!b.moneyIn);
+  const parts=moneyParts(inv.id,k);
+  const moneyOpen=parts.length>0,openAmt=r2(parts.reduce((a,p)=>a+p.amt,0)),moneyB=parts[0]?.b||null;
   const objOpen=!!(s.obj&&!s.obj.result);
   const reason=last&&diff>0.004?reasonOf(inv,last.it,received):null;
   const cutOpen=!!(last&&diff>0.004&&!s.cutOk&&!s.obj&&reason!=="ok");
   const waitDays=state==="wait"?days(s.submitted,today()):0;
   const askDue=state==="wait"&&waitDays>ASK_DAYS&&!(s.asked&&days(s.asked,today())<=ASK_DAYS);
-  return {k,rate,expected,state,received,diff,b,item:last?.it||null,list,moneyOpen,objOpen,cutOpen,reason,waitDays,askDue,s};
+  return {k,rate,expected,state,received,diff,b,item:last?.it||null,list,moneyOpen,openAmt,moneyB,parts,objOpen,cutOpen,reason,waitDays,askDue,s};
 }
 /* Antragsnummer (v87): Die Beihilfe-App vergibt sie erst nach dem Einreichen, deshalb wird sie danach eingetragen.
    Der Bescheid nennt sie als „AppID“. Bei einer Nachreichung gibt es eine neue Nummer, der Bescheid nennt aber weiter
@@ -902,7 +903,20 @@ function counts(rows){
     laeuft:rows.filter(r=>r.c.step==="bescheid"||r.c.objOpen||r.c.pkv.moneyOpen||r.c.bh.moneyOpen).length};
 }
 // Bescheid wartet auf Geld: Betrag > 0, noch nicht als eingegangen markiert
-function geldOffen(b){return !b.moneyIn&&b.items.some(it=>r2(it.refund)>0.004&&isLatest(b,it))}
+function geldOffen(b){return !b.moneyIn&&b.items.some(it=>moneyParts(it.invId,b.k).some(p=>p.b===b))}
+/* Korrektur-Bescheid (v96): Er setzt die Beihilfe neu fest und zieht ab, was der Bescheid davor schon festgesetzt hat.
+   Überwiesen wird nur der Auszahlungsbetrag. Je Rechnung: Betrag laut Korrektur minus Betrag laut Bescheid davor.
+   Der Bescheid davor bleibt eine eigene Überweisung, die einzeln bestätigt wird. */
+function prevOfCorr(l){const last=l[l.length-1];return last&&last.b.correction&&l.length>1?l[l.length-2]:null}
+function cashOf(b,it){const l=itemsOf(it.invId,b.k),last=l[l.length-1];
+  if(!last||last.b!==b)return r2(+it.refund||0);
+  const prev=prevOfCorr(l);return r2(Math.max(0,(+it.refund||0)-(prev?+prev.it.refund||0:0)))}
+function bescheidPay(b){let v=r2(b.items.reduce((a,it)=>a+cashOf(b,it),0));if(b.correction&&b.payout!=null&&v>b.payout+0.004)v=r2(b.payout);return v}
+// Offene Überweisungen je Rechnung und Seite: [{b,amt}] – Bescheid davor zuerst, er wird zuerst überwiesen
+function moneyParts(invId,k){const l=itemsOf(invId,k),last=l[l.length-1];if(!last)return [];
+  const prev=prevOfCorr(l),out=[];
+  if(prev&&r2(+prev.it.refund||0)>0.004&&!prev.b.moneyIn)out.push({b:prev.b,amt:r2(+prev.it.refund||0)});
+  const c=cashOf(last.b,last.it);if(c>0.004&&!last.b.moneyIn)out.push({b:last.b,amt:c});return out}
 function isLatest(b,it){const l=itemsOf(it.invId,b.k);return l.length&&l[l.length-1].b===b}
 const PCOL={Olgun:["#E6E3F5","#4A3F86"],Pinar:["#F7E1EC","#86305C"],"Pınar":["#F7E1EC","#86305C"],Ikra:["#FCE4E4","#8A2F3A"],Hamza:["#DDEBF7","#24527A"]};
 const ini=(name,size)=>{const [bg,fg]=PCOL[name]||["#EEECE7","#3D4441"];return `<span class="ini" style="background:${bg};color:${fg}${size?`;width:${size}px;height:${size}px;border-radius:${size/2}px`:""}" aria-hidden="true">${esc((name||"?").slice(0,1).toUpperCase())}</span>`};
@@ -976,7 +990,7 @@ function homeHtml(rows){
   h+=`</section><section class="h-sec"><h2>Wo steht mein Geld?</h2><div class="h-money">`;
   const line=(f,l,v,s,cls="")=>`<button type="button" class="h-mrow" data-act="ovopen" data-f="${f}"><span class="l"><b>${l}</b><span${cls?` class="${cls}"`:""}>${s}</span></span><span class="a">${eur(v)}</span>${CHEV}</button>`;
   h+=line("in","Kommt rein",inSum,inSum<=0.004?"nichts offen":wSum>0.004?`${eur(wSum)} mit Bescheid, Rest geschätzt`:"Bescheid fehlt noch · geschätzt");
-  for(const g of W)if(g.bid)h+=`<div class="h-hi"><div><b>${esc(g.lab)}</b><span>${g.items.length} Rechnung${g.items.length>1?"en":""} · ${eur(g.amt)}</span></div><button type="button" class="btn go" data-act="bmoney" data-bid="${esc(g.bid)}">Geld ist da</button></div>`;
+  for(const g of W)if(g.bid)h+=`<div class="h-hi"><div><b>${esc(g.lab)}</b><span>${g.items.length} Rechnung${g.items.length>1?"en":""} · ${eur(g.amt)}${g.total&&g.total-g.amt>0.004?` <span style="opacity:.75">(Korrektur, gesamt ${eur(g.total)})</span>`:""}</span></div><button type="button" class="btn go" data-act="bmoney" data-bid="${esc(g.bid)}">Geld ist da</button></div>`;
   h+=line("you","Wartet auf dich",tot(m.you),m.you.length?"kommt, wenn du handelst":"nichts offen");
   const od=nextDue&&nextDue.c.overdue;
   h+=line("pay","Geht raus an Ärzte",tot(m.pay),nextDue?`${esc(title(nextDue.x.i).split(" (")[0])} ${od?"überfällig seit":"fällig"} ${dfmt(nextDue.c.due)}`:"nichts offen",nextDue&&(od||nextDue.c.dueSoon)?"warn":"");
@@ -1041,8 +1055,8 @@ function moneyCardHtml({i,c}){
   const line=x=>{
     if(x.state==="na")return "";
     const n=SN(x.k);
-    if(x.moneyOpen){const others=x.b.items.filter(it=>it.invId!==i.id).length;
-      return `<div class="mline"><div><b>${n} ${eur(x.received)}</b><div class="status">Bescheid vom ${dfmt(x.b.date)}${others?` · zusammen mit ${others} weiteren Rechnung${others===1?"":"en"}, Überweisung ${eur(bescheidSum(x.b))}`:""}</div></div><button type="button" class="btn primary" data-act="bmoney" data-bid="${esc(x.b.id)}">Geld da</button></div>`}
+    if(x.moneyOpen)return x.parts.map(p=>{const others=p.b.items.filter(it=>it.invId!==i.id).length;
+      return `<div class="mline"><div><b>${n} ${eur(p.amt)}</b><div class="status">Bescheid vom ${dfmt(p.b.date)}${others?` · zusammen mit ${others} weiteren Rechnung${others===1?"":"en"}, Überweisung ${eur(bescheidPay(p.b))}`:""}</div></div><button type="button" class="btn primary" data-act="bmoney" data-bid="${esc(p.b.id)}">Geld da</button></div>`}).join("");
     if(x.state==="done")return `<div class="mline"><div>${n} ${eur(x.received)}<div class="status" style="color:var(--ok)">${x.b.moneyIn?"Geld da am "+dfmt(x.b.moneyIn):"kein Geld erwartet"}</div></div></div>`;
     return `<div class="mline"><div>${n} ${eur(x.expected)}<div class="status">${x.state==="wait"?"Bescheid fehlt noch":"noch nicht eingereicht"}</div></div></div>`;
   };
@@ -1073,7 +1087,7 @@ function lineText(i,c,task){
   if(task)return taskLine(i,c,task);
   if(c.step==="einreichen"){const w=[c.pkv.state==="todo"&&"AXA",c.bh.state==="todo"&&"Beihilfe"].filter(Boolean);return `Einreichen bei ${w.join(" und ")}${c.bh.state==="todo"&&eheNeeded(i)?" · Formular Ehepartner/in mitschicken":""}`}
   if(c.step==="bescheid"){const w=[c.pkv,c.bh].filter(x=>x.state==="wait").map(x=>`${SN(x.k)} ${eur(x.expected)}`);return `Warten auf Bescheid: ${w.join(" und ")}`}
-  if(c.step==="geld"){const w=[c.pkv,c.bh].filter(x=>x.moneyOpen).map(x=>`${SN(x.k)} ${eur(x.received)}`);return `Warten auf Geld: ${w.join(" und ")}`}
+  if(c.step==="geld"){const w=[c.pkv,c.bh].filter(x=>x.moneyOpen).map(x=>`${SN(x.k)} ${eur(x.openAmt)}`);return `Warten auf Geld: ${w.join(" und ")}`}
   if(c.step==="bezahlen")return `Jetzt ${eur(c.open)} an ${payee(i)||"den Arzt"} überweisen`;
   if(c.objOpen)return "Widerspruch eingelegt, Ergebnis offen";
   return "";
@@ -1111,15 +1125,19 @@ function cardHtml({i,c},o={}){
 function moneyModel(rows){
   const lim=addDays(today(),-21);
   const way=new Map(),req=new Map(),old=[],you=[],pay=[];
-  const add=(m,key,lab,sub,i,amt,bid)=>{const g=m.get(key)||{lab,sub,amt:0,items:[],bid};g.amt+=amt;g.items.push({i,amt});m.set(key,g)};
+  const add=(m,key,lab,sub,i,amt,bid)=>{const g=m.get(key)||{lab,sub,amt:0,items:[],bid};g.amt=r2(g.amt+amt);g.items.push({i,amt});m.set(key,g)};
   for(const {i,c} of rows){
     if(c.unpaid)pay.push({i,amt:c.open,sub:i.dueDate?`fällig ${dfmt(i.dueDate)}`:"ohne Fälligkeit"});
     for(const x of [c.bh,c.pkv]){const n=SN(x.k);
       if(x.state==="wait")add(req,x.k+"|"+x.s.submitted,`${n}, eingereicht am ${dfmt(x.s.submitted)}`,"Bescheid fehlt noch · Betrag geschätzt",i,x.expected);
       else if(x.state==="todo")you.push({i,amt:x.expected,sub:`bei ${n} einreichen`});
-      else if(x.moneyOpen){if((x.b?.date||"")<lim)old.push({i,amt:x.received,sub:`${n}-Bescheid vom ${dfmt(x.b?.date)}`});
-        else add(way,x.b?.id||x.k,`${n}-Bescheid vom ${dfmt(x.b?.date)}`,"kommt in den nächsten Tagen",i,x.received,x.b?.id)}
+      else if(x.moneyOpen)for(const p of x.parts){if((p.b.date||"")<lim)old.push({i,amt:p.amt,sub:`${n}-Bescheid vom ${dfmt(p.b.date)}`});
+        else add(way,p.b.id,`${n}-Bescheid vom ${dfmt(p.b.date)}`,"kommt in den nächsten Tagen",i,p.amt,p.b.id)}
       if(x.cutOpen&&["ehe","original"].includes(x.reason))you.push({i,amt:x.diff,sub:TASK_LABEL[REASON_TASK[x.reason]]})}}
+  // Korrektur-Bescheid: nie mehr als der Auszahlungsbetrag; Gesamtbetrag für die Anzeige merken
+  for(const g of way.values()){const bb=S.besch.find(x=>x.id===g.bid);if(!bb?.correction)continue;
+    if(bb.payout!=null&&g.amt>bb.payout+0.004)g.amt=r2(bb.payout);g.total=bescheidSum(bb);
+    if(g.total-g.amt>0.004)g.sub=`Korrektur: gesamt ${eur(g.total)}, davon kamen ${eur(r2(g.total-g.amt))} mit dem Bescheid davor`}
   return {way,req,old,you,pay}}
 const tot=a=>a.reduce((s,x)=>s+x.amt,0);
 function overviewSheet(focus){
@@ -1147,7 +1165,7 @@ function renderSummary(rows){
   // Erstattungen nach Stand: unterwegs (Bescheid da, Geld fehlt), beantragt (Bescheid fehlt), wartet auf dich (einreichen/nachreichen)
   let pay=0,way=0,req=0,you=0,old=0;const lim=addDays(today(),-21);
   for(const {c} of rows){if(c.unpaid)pay+=c.open;
-    for(const x of [c.pkv,c.bh]){if(x.state==="wait")req+=x.expected;else if(x.state==="todo")you+=x.expected;else if(x.moneyOpen){if((x.b?.date||"")<lim)old+=x.received;else way+=x.received}
+    for(const x of [c.pkv,c.bh]){if(x.state==="wait")req+=x.expected;else if(x.state==="todo")you+=x.expected;else if(x.moneyOpen)for(const p of x.parts){if((p.b.date||"")<lim)old+=p.amt;else way+=p.amt}
       if(x.cutOpen&&["ehe","original"].includes(x.reason))you+=x.diff}}
   const ex=[["Unterwegs",way,"way"],["Beantragt",req,"req"],["Wartet auf dich",you,"you"],["Geld prüfen",old,"old"]].filter(x=>x[1]>0.004);
   $("#sumBar").innerHTML=`<span class="vals"><span class="pay" data-ov="pay">Offen beim Arzt <b>${eur(pay)}</b></span>${ex.length?ex.map(([l,v,f])=>`<span class="exp" data-ov="${f}">${l} <b>${eur(v)}</b></span>`).join(""):`<span class="exp">Erstattung erwartet <b>${eur(0)}</b></span>`}</span><span class="status" style="font-size:12px;opacity:.8;margin-left:auto">Überblick ›</span>`;
@@ -1355,7 +1373,7 @@ function stampSide(x){
   if(x.state==="na")return `<span class="stamp s-na">${n} –</span>`;
   if(x.state==="todo")return `<span class="stamp s-todo">${n} einreichen</span>`;
   if(x.state==="wait")return `<span class="stamp s-wait">${n} <b>${eur(x.expected)}</b> erwartet</span>`;
-  if(x.moneyOpen)return `<span class="stamp s-wait">${n} <b>${eur(x.received)}</b> Geld offen</span>`;
+  if(x.moneyOpen)return `<span class="stamp s-wait">${n} <b>${eur(x.openAmt)}</b> Geld offen</span>`;
   if(x.diff>0.004)return `<span class="stamp s-bad">${n} gekürzt <b>−${eur(x.diff)}</b></span>`;
   return `<span class="stamp s-ok">${n} erstattet</span>`;
 }
@@ -1430,8 +1448,8 @@ function nextHtml(inv,c){
   if(c.step==="bescheid"){const w=[c.pkv,c.bh].filter(x=>x.state==="wait");
     return P(`Warten auf den Bescheid von ${w.map(x=>SN(x.k)).join(" und ")}. Ist er da, hier erfassen.`)
       +`<div class="btnrow">${w.map(x=>one("proofcap",`Bescheid ${SN(x.k)} erfassen`,x.k)).join("")}</div>`}
-  if(c.step==="geld"){const x=[c.pkv,c.bh].find(y=>y.moneyOpen);const b=x.b,n=b.items.length;
-    return P(`Ist die Erstattung von ${SN(x.k)} auf dem Konto?<br><b>${eur(bescheidSum(b))}</b> laut Bescheid vom ${dfmt(b.date)}${n>1?` (${n} Rechnungen, davon diese ${eur(x.received)})`:""}.<br>Erst wenn das Geld da ist, bezahlst du den Arzt.`)
+  if(c.step==="geld"){const x=[c.pkv,c.bh].find(y=>y.moneyOpen);const p=x.parts[0],b=p.b,n=b.items.length;
+    return P(`Ist die Erstattung von ${SN(x.k)} auf dem Konto?<br><b>${eur(bescheidPay(b))}</b> laut Bescheid vom ${dfmt(b.date)}${n>1?` (${n} Rechnungen, davon diese ${eur(p.amt)})`:""}.${x.parts.length>1?`<br>Danach kommen noch ${eur(x.parts[1].amt)} mit dem Korrektur-Bescheid vom ${dfmt(x.parts[1].b.date)}.`:""}<br>Erst wenn das Geld da ist, bezahlst du den Arzt.`)
       +`<div class="btnrow"><button type="button" class="btn primary" data-act="bmoney" data-bid="${esc(b.id)}">Ja, Geld ist da</button></div>`}
   if(c.step==="bezahlen"||S.edit.showPay)return paySection(inv,c);
   if(c.klaeren.length)return P("Ablauf fertig. Offen ist nur noch der Punkt unter „Zu klären“.");
@@ -2389,8 +2407,9 @@ function drawBescheid(){
     <div class="sec hero"><div class="big">${eur(sum)}</div>
       <div class="meta">${b.items.length} Rechnung${b.items.length===1?"":"en"}${b.appId?` · Antrag ${esc(b.appId)}`:""}${b.manual?" · ohne Dokument eingetragen":""}${b.correction?" · Korrektur-Bescheid":""}</div>
       ${b.total!=null&&Math.abs(b.total-sum)>0.01?`<div class="status" style="color:var(--warn)">Summe laut Bescheid ${eur(b.total)} (Differenz ${eur(r2(b.total-sum))}, z. B. Rechnungen, die nicht in der App sind)</div>`:""}
+      ${b.correction&&sum-bescheidPay(b)>0.004?`<div class="status">Überwiesen werden ${eur(bescheidPay(b))}. ${eur(r2(sum-bescheidPay(b)))} kamen mit dem Bescheid davor.</div>`:""}
       <div class="stamps">${b.moneyIn?`<span class="stamp s-ok">Geld da am ${dfmt(b.moneyIn)}</span>`:geldOffen(b)?`<span class="stamp s-wait">Geld noch nicht da</span>`:""}</div></div>
-    ${geldOffen(b)?`<div class="sec"><h3>Geld</h3>${P(`Ist ${eur(sum)} von ${SN(b.k)} auf dem Konto? Gilt für alle Rechnungen dieses Bescheids.`)}<div class="btnrow"><button type="button" class="btn primary" data-act="bmoney">Ja, Geld ist da</button></div></div>`:""}
+    ${geldOffen(b)?`<div class="sec"><h3>Geld</h3>${P(`Ist ${eur(bescheidPay(b))} von ${SN(b.k)} auf dem Konto? Gilt für alle Rechnungen dieses Bescheids.`)}<div class="btnrow"><button type="button" class="btn primary" data-act="bmoney">Ja, Geld ist da</button></div></div>`:""}
     <div class="sec"><h3>Rechnungen</h3><div class="list">${rows}</div></div>
     <div class="sec"><div class="morelist">
       ${b.file?.fileId||b.file?.driveId||b.file?.url?`<button type="button" class="btn" data-act="bopen">Dokument öffnen</button>`:""}
