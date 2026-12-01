@@ -1098,6 +1098,13 @@ function kontoHtml(){
   h+=`<div class="h-money"><div class="hd"><span>Stand laut App</span><b style="font-size:26px">${eur(st)}</b></div>
     <span class="status">Abgeglichen am ${dfmt(k.date)} mit ${eur(k.start)}. Weicht dein Konto ab, gleich den Stand ab.</span>
     ${S.kontoEdit?"":`<button type="button" class="h-more" data-act="kontoedit">Stand abgleichen</button>`}</div>`;
+  // v97: zu überweisen, nach Fälligkeit; „bereit“ erst, wenn die Erstattung da ist
+  const pay=S.inv.map(i=>({i,c:calc(i)})).filter(x=>x.c.unpaid).sort((a,b)=>(a.c.due||"9").localeCompare(b.c.due||"9"));
+  if(pay.length){const ready=pay.filter(x=>x.c.step==="bezahlen"),rs=r2(ready.reduce((a,x)=>a+x.c.open,0)),all=r2(pay.reduce((a,x)=>a+x.c.open,0));
+    h+=`</section><section class="h-sec"><h2>Zu überweisen</h2><div class="h-box">
+      <div class="h-task"><span class="t"><b>${eur(rs)} jetzt bereit</b><span>${ready.length} von ${pay.length} Rechnung${pay.length===1?"":"en"} · gesamt ${eur(all)}${rs>0.004?(st+0.004>=rs?" · Unterkonto reicht":` · <span style="color:var(--error)">Unterkonto fehlen ${eur(r2(rs-st))}</span>`):""}</span></span></div>
+      ${pay.map(({i,c})=>{const st2=c.step==="bezahlen"?(c.overdue?`<span style="color:var(--error)">überfällig seit ${dfmt(c.due)}</span>`:c.due?`fällig ${dfmt(c.due)}`:"ohne Fälligkeit")+" · bereit":`${c.due?`fällig ${dfmt(c.due)} · `:""}${c.step==="geld"?"wartet auf Geld":c.step==="bescheid"?"wartet auf Bescheid":"erst einreichen"}`;
+        return `<button type="button" class="h-task h-row" data-open="${esc(i.id)}">${ini(i.patient)}<span class="t"><b>${esc(title(i))}</b><span>${esc(i.patient)} · ${st2}</span></span><b style="font-variant-numeric:tabular-nums;white-space:nowrap${c.step==="bezahlen"?"":";opacity:.55"}">${eur(c.open)}</b></button>`}).join("")}</div>`}
   h+=`</section><section class="h-sec"><h2>Bewegungen</h2><div class="h-box">`;
   h+=mv.length?mv.map(m=>`<div class="h-task"><span class="t"><b>${esc(m.lab)}</b><span>${dfmt(m.date)} · ${esc(m.sub)}</span></span><b style="font-variant-numeric:tabular-nums;white-space:nowrap;color:${m.amt<0?"var(--error)":"var(--green)"}">${m.amt<0?"−":"+"}${eur(Math.abs(m.amt))}</b></div>`).join("")
     :`<div class="h-task"><span class="t"><b>Noch keine Bewegungen</b><span>„Geld ist da“ zählt dazu, bezahlte Arztrechnungen werden abgezogen.</span></span></div>`;
