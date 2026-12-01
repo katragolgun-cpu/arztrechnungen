@@ -1098,13 +1098,17 @@ function kontoHtml(){
   h+=`<div class="h-money"><div class="hd"><span>Stand laut App</span><b style="font-size:26px">${eur(st)}</b></div>
     <span class="status">Abgeglichen am ${dfmt(k.date)} mit ${eur(k.start)}. Weicht dein Konto ab, gleich den Stand ab.</span>
     ${S.kontoEdit?"":`<button type="button" class="h-more" data-act="kontoedit">Stand abgleichen</button>`}</div>`;
-  // v97: zu überweisen, nach Fälligkeit; „bereit“ erst, wenn die Erstattung da ist
-  const pay=S.inv.map(i=>({i,c:calc(i)})).filter(x=>x.c.unpaid).sort((a,b)=>(a.c.due||"9").localeCompare(b.c.due||"9"));
-  if(pay.length){const ready=pay.filter(x=>x.c.step==="bezahlen"),rs=r2(ready.reduce((a,x)=>a+x.c.open,0)),all=r2(pay.reduce((a,x)=>a+x.c.open,0));
-    h+=`</section><section class="h-sec"><h2>Zu überweisen</h2><div class="h-box">
-      <div class="h-task"><span class="t"><b>${eur(rs)} jetzt bereit</b><span>${ready.length} von ${pay.length} Rechnung${pay.length===1?"":"en"} · gesamt ${eur(all)}${rs>0.004?(st+0.004>=rs?" · Unterkonto reicht":` · <span style="color:var(--error)">Unterkonto fehlen ${eur(r2(rs-st))}</span>`):""}</span></span></div>
-      ${pay.map(({i,c})=>{const st2=c.step==="bezahlen"?(c.overdue?`<span style="color:var(--error)">überfällig seit ${dfmt(c.due)}</span>`:c.due?`fällig ${dfmt(c.due)}`:"ohne Fälligkeit")+" · bereit":`${c.due?`fällig ${dfmt(c.due)} · `:""}${c.step==="geld"?"wartet auf Geld":c.step==="bescheid"?"wartet auf Bescheid":"erst einreichen"}`;
-        return `<button type="button" class="h-task h-row" data-open="${esc(i.id)}">${ini(i.patient)}<span class="t"><b>${esc(title(i))}</b><span>${esc(i.patient)} · ${st2}</span></span><b style="font-variant-numeric:tabular-nums;white-space:nowrap${c.step==="bezahlen"?"":";opacity:.55"}">${eur(c.open)}</b></button>`}).join("")}</div>`}
+  // v97: zu überweisen – fällige oder bald fällige Rechnungen (Warnfrist aus den Einstellungen), nach Fälligkeit,
+  // nur so viele, wie das Unterkonto deckt. Unabhängig davon, ob die Erstattung schon da ist (Mahnung vermeiden).
+  const due=S.inv.map(i=>({i,c:calc(i)})).filter(x=>x.c.unpaid&&(x.c.overdue||x.c.dueSoon)).sort((a,b)=>a.c.due.localeCompare(b.c.due));
+  let left=st;const pay=[],skip=[];for(const x of due){if(x.c.open<=left+0.004){pay.push(x);left=r2(left-x.c.open)}else skip.push(x)}
+  const wd=+S.settings.warnDays||7;
+  h+=`</section><section class="h-sec"><h2>Zu überweisen</h2><div class="h-box">`;
+  if(!due.length)h+=`<div class="h-task"><span class="t"><b>Nichts fällig</b><span>In den nächsten ${wd} Tagen ist keine Arztrechnung fällig.</span></span></div>`;
+  else{const ps=r2(st-left);
+    h+=`<div class="h-task"><span class="t"><b>${pay.length?`${eur(ps)} jetzt überweisen`:"Unterkonto reicht für keine fällige Rechnung"}</b><span>fällig in den nächsten ${wd} Tagen · danach bleiben ${eur(left)}${skip.length?` · <span style="color:var(--error)">${skip.length} weitere fällig (${eur(r2(skip.reduce((a,x)=>a+x.c.open,0)))}), dafür reicht es nicht</span>`:""}</span></span></div>`;
+    h+=pay.map(({i,c})=>`<button type="button" class="h-task h-row" data-openpay="${esc(i.id)}">${ini(i.patient)}<span class="t"><b>${esc(title(i))}</b><span>${esc(i.patient)} · ${c.overdue?`<span style="color:var(--error)">überfällig seit ${dfmt(c.due)}</span>`:`fällig ${dfmt(c.due)}`}${c.step==="bezahlen"?"":" · Erstattung noch offen"}</span></span><b style="font-variant-numeric:tabular-nums;white-space:nowrap">${eur(c.open)}</b></button>`).join("")}
+  h+=`</div>`;
   h+=`</section><section class="h-sec"><h2>Bewegungen</h2><div class="h-box">`;
   h+=mv.length?mv.map(m=>`<div class="h-task"><span class="t"><b>${esc(m.lab)}</b><span>${dfmt(m.date)} · ${esc(m.sub)}</span></span><b style="font-variant-numeric:tabular-nums;white-space:nowrap;color:${m.amt<0?"var(--error)":"var(--green)"}">${m.amt<0?"−":"+"}${eur(Math.abs(m.amt))}</b></div>`).join("")
     :`<div class="h-task"><span class="t"><b>Noch keine Bewegungen</b><span>„Geld ist da“ zählt dazu, bezahlte Arztrechnungen werden abgezogen.</span></span></div>`;
@@ -1321,6 +1325,7 @@ document.addEventListener("click",e=>{
     if(act==="importstart")return openSettings("import");
     if(act==="connect")return connectDrive();
   }
+  const opp=e.target.closest("[data-openpay]");if(opp){openView(opp.dataset.openpay,"pay");return}
   const op=e.target.closest("[data-open]");if(op){openView(op.dataset.open);return}
   const bm=e.target.closest("[data-bid]");if(bm){openBescheid(bm.dataset.bid);return}
   const c=e.target.closest(".card[data-id]");
@@ -1411,7 +1416,7 @@ async function moneyIn(bid){
 /* ================= Ansicht einer Rechnung ================= */
 async function openView(id,focus){
   const inv=S.inv.find(x=>x.id===id);if(!inv)return;
-  S.edit={mode:"view",id,urls:[],focus:focus||null};
+  S.edit={mode:"view",id,urls:[],focus:focus==="pay"?null:focus||null,showPay:focus==="pay"};
   drawView();
   let thumb="";
   try{
@@ -1500,6 +1505,7 @@ function nextHtml(inv,c){
     <div class="btnrow">${one("got","Übernehmen",k)}${one("askno","Abbrechen","","")}</div>`}
   if(S.edit.resub){const k=S.edit.resub;return P(`${SN(k)}: Einreichung zurücksetzen? Der Bescheid-Eintrag dieser Rechnung wird entfernt, die Rechnung steht wieder bei „Einreichen“.`)+`<div class="btnrow">${one("resubok","Ja, erneut einreichen",k)}${one("resubno","Abbrechen","","")}</div>`}
   if(S.edit.feeAsk)return feeAskHtml(c);
+  if(S.edit.showPay&&c.unpaid)return paySection(inv,c); // v97: „Schon jetzt überweisen“ / aus Konto, auch vor dem Bescheid
   if(c.step==="einreichen")return submitHtml(inv,c);
   if(c.step==="bescheid"){const w=[c.pkv,c.bh].filter(x=>x.state==="wait");
     return P(`Warten auf den Bescheid von ${w.map(x=>SN(x.k)).join(" und ")}. Ist er da, hier erfassen.`)
@@ -3315,6 +3321,8 @@ async function driveBlob(id){if(!tokenValid()||!id)return null;try{return await 
   if(AUTH?.error)toast(AUTH.error==="access_denied"?"Anmeldung abgebrochen":"Anmeldung bei Google fehlgeschlagen ("+AUTH.error+")");
   if(AUTH?.token)toast("Mit Google Drive verbunden");
   if(S.settings.driveLinked&&tokenValid())syncNow();
+  // v97: Fälligkeiten und Konto aktuell halten, auch wenn die App lange offen bleibt (nicht während einer Eingabe)
+  setInterval(()=>{if(document.visibilityState!=="visible"||document.querySelector(".sheet")||S.kontoEdit||(S.area==="konto"&&!S.settings.konto))return;render()},10*60*1000);
   document.addEventListener("visibilitychange",async()=>{
     if(document.visibilityState!=="visible")return;
     const had=G.token;pickToken();
