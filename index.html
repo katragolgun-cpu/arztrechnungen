@@ -890,8 +890,9 @@ function matchQ(i,q){
 }
 
 /* ================= Hauptseite: drei Bereiche ================= */
-const AREAS=[{id:"zutun",label:"Start"},{id:"laeuft",label:"Läuft"},{id:"archiv",label:"Archiv"}];
+const AREAS=[{id:"zutun",label:"Start"},{id:"laeuft",label:"Läuft"},{id:"archiv",label:"Archiv"},{id:"konto",label:"Konto"}];
 const AREA_ICON={
+  konto:'<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/>',
   zutun:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
   laeuft:'<path d="M7 3h10M7 21h10"/><path d="M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"/>',
   archiv:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/>'
@@ -929,8 +930,9 @@ function render(){
   renderSummary(rows);renderBanner();
   const n=counts(rows);
   if(PROD&&S.loaded){const all=S.inv.reduce((a,i)=>a+calc(i).tasks.length,0);try{if(navigator.setAppBadge){all?navigator.setAppBadge(all):navigator.clearAppBadge()}}catch{}}
-  $("#bnav").innerHTML=AREAS.map(a=>{const c=a.id==="archiv"?0:n[a.id],on=!S.searchOpen&&a.id===S.area;
-    return `<button type="button" data-area="${a.id}" class="${c||a.id==="archiv"?"":"zero"}" aria-current="${on}" aria-label="${esc(a.label)}${a.id==="archiv"?"":": "+c}"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${AREA_ICON[a.id]}</svg></span>${c?`<span class="n">${c}</span>`:""}<span>${esc(a.label)}</span></button>`}).join("");
+  const noCnt=id=>id==="archiv"||id==="konto";
+  $("#bnav").innerHTML=AREAS.map(a=>{const c=noCnt(a.id)?0:n[a.id],on=!S.searchOpen&&a.id===S.area;
+    return `<button type="button" data-area="${a.id}" class="${c||noCnt(a.id)?"":"zero"}" aria-current="${on}" aria-label="${esc(a.label)}${noCnt(a.id)?"":": "+c}"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${AREA_ICON[a.id]}</svg></span>${c?`<span class="n">${c}</span>`:""}<span>${esc(a.label)}</span></button>`}).join("");
   const names=["alle",...S.settings.people.map(p=>p.name)];
   $("#people").innerHTML=names.map(p=>`<button type="button" class="pbtn" data-p="${esc(p)}" aria-pressed="${p===S.person}">${p==="alle"?avatarSvg("alle"):avatarFor(p)}<span>${p==="alle"?"Alle":esc(p)}</span></button>`).join("");
   renderSelectBar();
@@ -938,7 +940,7 @@ function render(){
   if(!S.loaded){L.innerHTML=`<div class="empty">Wird geladen …</div>`;return}
   if(!S.inv.length){L.innerHTML=welcomeHtml();return}
   if(S.searchOpen){L.innerHTML=searchHtml(rows);return}
-  L.innerHTML=S.area==="zutun"?(S.select?zutunHtml(rows):homeHtml(rows)):S.area==="laeuft"?laeuftHtml(rows):archivHtml(rows);
+  L.innerHTML=S.area==="zutun"?(S.select?zutunHtml(rows):homeHtml(rows)):S.area==="laeuft"?laeuftHtml(rows):S.area==="konto"?kontoHtml():archivHtml(rows);
 }
 function welcomeHtml(){
   if(PROD&&G.busy)return `<div class="empty">Daten werden aus Drive geladen …</div>`;
@@ -1065,6 +1067,50 @@ function moneyCardHtml({i,c}){
     ${line(c.pkv)}${line(c.bh)}</div>`;
 }
 /* ---- Archiv: erledigte Rechnungen und alle Bescheide ---- */
+/* ================= Konto (v97): Unterkonto für Erstattungen =================
+   Erstattungen kommen aufs Girokonto und werden aufs Unterkonto geschoben; für Arztzahlungen zurück aufs Girokonto.
+   Stand = Startwert + „Geld ist da“ (Auszahlungsbetrag je Bescheid) − Arztzahlungen, jeweils nach dem Abgleich.
+   Am Tag des Abgleichs zählt nur, was nicht schon im Startwert steckt (excl: Bescheide „b:id“, Zahlungen „i:id“). */
+function kontoMoves(){
+  const k=S.settings.konto;if(!k)return [];
+  const ex=new Set(k.excl||[]),after=(d,key)=>d&&(d>k.date||(d===k.date&&!ex.has(key)));
+  const out=[];
+  for(const b of S.besch){if(!after(b.moneyIn,"b:"+b.id))continue;const v=bescheidPay(b);
+    if(v>0.004)out.push({date:b.moneyIn,amt:v,lab:`${SN(b.k)}-Bescheid vom ${dfmt(b.date)}`,sub:`Geld ist da · ${b.items.length} Rechnung${b.items.length===1?"":"en"}`,bid:b.id})}
+  for(const i of S.inv){const pd=i.payment?.date,v=r2(+i.payment?.amount||0);if(v<=0.004||!after(pd,"i:"+i.id))continue;
+    out.push({date:pd,amt:-v,lab:`${title(i)}`,sub:`Arzt bezahlt · ${i.patient}`,inv:i.id})}
+  return out.sort((a,b)=>b.date.localeCompare(a.date))}
+function kontoStand(){const k=S.settings.konto;return k?r2(k.start+kontoMoves().reduce((a,m)=>a+m.amt,0)):null}
+function kontoForm(first){
+  const open=S.besch.filter(b=>geldOffen(b)).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+  return `<div class="h-box" style="padding:16px"><b style="font-size:15px">${first?"Unterkonto einrichten":"Stand abgleichen"}</b>
+    <p class="status" style="margin:6px 0 10px">Trag den Stand ein, der jetzt auf dem Unterkonto steht.</p>
+    <label class="status" for="konto_val">Stand in €</label><input id="konto_val" inputmode="decimal" placeholder="0,00" style="width:100%;margin:4px 0 10px">
+    ${open.length?`<p class="status" style="margin:0 0 6px">Ist Geld dieser Bescheide schon im Stand enthalten? Dann ankreuzen. „Geld ist da“ zählt es dann nicht noch einmal.</p>
+      ${open.map(b=>`<label style="display:flex;gap:10px;align-items:center;padding:6px 0"><input type="checkbox" data-kx="${esc(b.id)}"><span>${SN(b.k)}-Bescheid vom ${dfmt(b.date)} · ${eur(bescheidPay(b))}</span></label>`).join("")}`:""}
+    <div class="btnrow" style="margin-top:10px"><button type="button" class="btn primary" data-act="kontosave">Speichern</button>${first?"":`<button type="button" class="btn" data-act="kontocancel">Abbrechen</button>`}</div></div>`}
+function kontoHtml(){
+  const k=S.settings.konto;
+  let h=`<section class="h-sec"><h2>Unterkonto</h2>`;
+  if(!k)return h+kontoForm(true)+`</section>`;
+  if(S.kontoEdit)h+=kontoForm(false);
+  const mv=kontoMoves(),st=kontoStand();
+  h+=`<div class="h-money"><div class="hd"><span>Stand laut App</span><b style="font-size:26px">${eur(st)}</b></div>
+    <span class="status">Abgeglichen am ${dfmt(k.date)} mit ${eur(k.start)}. Weicht dein Konto ab, gleich den Stand ab.</span>
+    ${S.kontoEdit?"":`<button type="button" class="h-more" data-act="kontoedit">Stand abgleichen</button>`}</div>`;
+  h+=`</section><section class="h-sec"><h2>Bewegungen</h2><div class="h-box">`;
+  h+=mv.length?mv.map(m=>`<div class="h-task"><span class="t"><b>${esc(m.lab)}</b><span>${dfmt(m.date)} · ${esc(m.sub)}</span></span><b style="font-variant-numeric:tabular-nums;white-space:nowrap;color:${m.amt<0?"var(--error)":"var(--green)"}">${m.amt<0?"−":"+"}${eur(Math.abs(m.amt))}</b></div>`).join("")
+    :`<div class="h-task"><span class="t"><b>Noch keine Bewegungen</b><span>„Geld ist da“ zählt dazu, bezahlte Arztrechnungen werden abgezogen.</span></span></div>`;
+  return h+`</div></section>`}
+async function kontoSave(){
+  const raw=($("#konto_val")?.value||"").trim();const v=numIn(raw);
+  if(v===""||!isFinite(v))return toast("Bitte den Stand eintragen");
+  const d=today(),excl=[...document.querySelectorAll("[data-kx]:checked")].map(x=>"b:"+x.dataset.kx);
+  for(const b of S.besch)if(b.moneyIn===d)excl.push("b:"+b.id);
+  for(const i of S.inv)if(i.payment?.date===d)excl.push("i:"+i.id);
+  const hist=[...(S.settings.konto?.hist||[])];if(S.settings.konto)hist.push({date:S.settings.konto.date,start:S.settings.konto.start,stand:kontoStand()});
+  S.settings.konto={start:v,date:d,excl:[...new Set(excl)],hist:hist.slice(-20)};S.kontoEdit=false;
+  await saveSettings();toast("Stand gespeichert");render()}
 function archivHtml(rows){
   let h=`<nav class="chips" aria-label="Archiv"><button type="button" class="chip" data-arch="rechnungen" aria-pressed="${S.archiv==="rechnungen"}">Rechnungen</button><button type="button" class="chip" data-arch="bescheide" aria-pressed="${S.archiv==="bescheide"}">Bescheide</button></nav>`;
   if(S.archiv==="bescheide"){
@@ -1261,6 +1307,9 @@ document.addEventListener("click",e=>{
     if(act==="bmoney")return moneyIn(a.dataset.bid);
     if(act==="settings")return openSettings();
     if(act==="ovopen")return overviewSheet(a.dataset.f||"in");
+    if(act==="kontosave")return kontoSave();
+    if(act==="kontoedit"){S.kontoEdit=true;return render()}
+    if(act==="kontocancel"){S.kontoEdit=false;return render()}
     if(act==="syncforce"){if(a.dataset.confirm!=="1"){a.dataset.confirm="1";a.textContent="Wirklich? Nochmal tippen";return}G.force=true;G.err=null;G.guard=null;renderBanner();return syncNow()}
     if(act==="importstart")return openSettings("import");
     if(act==="connect")return connectDrive();
