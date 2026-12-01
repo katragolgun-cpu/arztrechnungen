@@ -583,6 +583,9 @@ details.notfall>*+*{margin-top:10px}
 button.srow{cursor:pointer}
 .srow .l{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
 .srow .l b{font-size:15px;font-weight:600}.srow .l span{font-size:13px;color:var(--muted)}
+.srow .l span.gl-ok,.srow .l span.gl-wait,.srow .l span.gl-bad{font-weight:600;font-size:13px}
+.srow .l span.gl-ok{color:var(--green)}.srow .l span.gl-wait{color:var(--tertiary)}.srow .l span.gl-bad{color:var(--bad)}
+.sec.glance .srow .l>span:not(:first-of-type){color:var(--ink)}
 .srow .a{font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
 .srow .a.est{color:var(--muted);font-weight:500}
 .srow .chev{width:18px;height:18px;flex:none;color:var(--muted)}
@@ -1417,9 +1420,9 @@ function drawView(thumb){
       ${inv.billing?`<div class="via">Rechnung über ${esc(inv.billing)}${inv.treatDate?" · Behandlung "+esc(inv.treatDate):""}</div>`:inv.treatDate?`<div class="via">Behandlung ${esc(inv.treatDate)}</div>`:""}
       <div class="prog">${stepDots(c)}</div>
     </div>
+    <div class="sec glance"><h3>Auf einen Blick</h3>${statusLine(inv,c.pkv)}${statusLine(inv,c.bh)}${payLine(inv,c)}</div>
     <div class="sec nextstep"><h3>Nächster Schritt · ${esc(STEP_LABEL[c.step])}</h3>${nextHtml(inv,c)}</div>
     ${klaerenHtml(inv,c)}
-    <div class="sec"><h3>Stand</h3>${statusLine(inv,c.pkv)}${statusLine(inv,c.bh)}${payLine(inv,c)}</div>
     ${S.edit.thumb?`<div class="sec">${S.edit.thumb}</div>`:""}
     ${mehrHtml(inv,c)}
     ${toolbarHtml(inv)}
@@ -1590,27 +1593,31 @@ function objHtml(inv,x){const o=x.s.obj;if(!o)return "";
   return "";
 }
 /* ---- Stand je Seite ---- */
+// v98: je Seite zwei Fragen auf einen Blick – eingereicht (wann)? Geld da (wann)?
+const OK=t=>`<span class="gl-ok">${t}</span>`,WT=t=>`<span class="gl-wait">${t}</span>`,BD=t=>`<span class="gl-bad">${t}</span>`;
 function statusLine(inv,x){
-  const s=x.s;let st,amt="",extra="",bid="";
-  if(x.state==="na"){st="kein Anspruch"}
-  else if(x.state==="todo"){st="noch nicht eingereicht";amt=`${eur(x.expected)}`}
-  else if(x.state==="wait"){st=`eingereicht ${dfmt(s.submitted).slice(0,6)}${s.antrag?` · Antrag ${esc(s.antrag)}`:""}${x.waitDays>ASK_DAYS?` · <b class="wait">seit ${x.waitDays} Tagen</b>`:""}`;amt=eur(x.expected);
+  const s=x.s;let sub,money,amt="",extra="",bid="";
+  if(x.state==="na")return `<div class="srow"><span class="l"><b>${SN(x.k)}</b><span>kein Anspruch</span></span><span class="a"></span><span class="chev"></span></div>`;
+  sub=s.submitted?`eingereicht am ${dfmt(s.submitted)}${s.antrag?` · Antrag ${esc(s.antrag)}`:""}`:x.state==="done"?"eingereicht":BD("nicht eingereicht");
+  if(x.state==="todo"){money="Geld: erst einreichen";amt=eur(x.expected)}
+  else if(x.state==="wait"){money=WT(`Bescheid fehlt${x.waitDays>ASK_DAYS?` seit ${x.waitDays} Tagen`:""}`)+" · Geld noch nicht da";amt=eur(x.expected);
     if(x.k==="bh"&&antragMissing(inv))extra=`<div class="srx"><span class="status">Antragsnummer aus der Beihilfe-App:</span>${antragInput(inv.id,"antraginv",' data-k="bh"')}</div>`}
   else{const b=x.b;bid=b.id;amt=eur(x.received);
-    st=`Bescheid ${dfmt(b.date).slice(0,6)} · ${x.moneyOpen?'<b class="wait">Geld fehlt</b>':b.moneyIn?"Geld da":"kein Geld"}`
-      +(x.diff>0.004?` · <b class="bad">${eur(x.diff)} weniger</b>`:"");
-    if(x.list.length>1)st+=` · ${x.list.length} Bescheide`;
-    if(s.obj)extra=`<div class="srx status">Widerspruch vom ${dfmt(s.obj.date)}: ${!s.obj.result?"Ergebnis offen":s.obj.result==="nachzahlung"?"Nachzahlung erhalten":"abgelehnt"}</div>`+(!s.obj.result?objHtml(inv,x):"");
-    else if(s.cutOk&&x.diff>0.004)st+=" · akzeptiert"}
-  const left=`<span class="l"><b>${SN(x.k)}</b><span>${st}</span></span><span class="a${x.state==="wait"||x.state==="todo"?" est":""}">${amt}</span>`;
+    const inDates=x.list.filter(e=>(+e.it.refund||0)>0.004&&e.b.moneyIn).map(e=>e.b.moneyIn).sort();
+    money=x.moneyOpen?WT(`Geld fehlt noch: ${eur(x.openAmt)}`)+(x.openAmt<x.received-0.004?` · ${eur(r2(x.received-x.openAmt))} schon da`:"")
+      :x.received<=0.004?BD("kein Geld (abgelehnt)"):OK(`Geld da${inDates.length?" am "+dfmt(inDates[inDates.length-1]):""}`);
+    money+=` · Bescheid ${dfmt(b.date)}${x.list.length>1?` (${x.list.length} Bescheide)`:""}`;
+    if(x.diff>0.004)money+=` · ${BD(eur(x.diff)+" weniger")}${s.cutOk&&!s.obj?" · akzeptiert":""}`;
+    if(s.obj)extra=`<div class="srx status">Widerspruch vom ${dfmt(s.obj.date)}: ${!s.obj.result?"Ergebnis offen":s.obj.result==="nachzahlung"?"Nachzahlung erhalten":"abgelehnt"}</div>`+(!s.obj.result?objHtml(inv,x):"")}
+  const left=`<span class="l"><b>${SN(x.k)}</b><span>${sub}</span><span>${money}</span></span><span class="a${x.state==="wait"||x.state==="todo"?" est":""}">${amt}</span>`;
   return (bid?`<button type="button" class="srow" data-bid="${esc(bid)}">${left}${CHEV}</button>`:`<div class="srow">${left}<span class="chev"></span></div>`)+extra;
 }
 function payLine(inv,c){
   const paid=!c.unpaid;
-  let st=paid?(c.open<-0.004?`${eur(-c.open)} zu viel überwiesen`:isApo(inv)&&!inv.payment?.date?"in der Apotheke bezahlt":`bezahlt ${dfmt(inv.payment?.date)}`)
-    :c.overdue?`<b class="bad">überfällig seit ${dfmt(c.due)}</b>`:c.due?`${c.dueSoon?'<b class="wait">':""}fällig ${dfmt(c.due)}${c.dueSoon?"</b>":""}`:"offen";
+  let st=paid?(c.open<-0.004?BD(`${eur(-c.open)} zu viel überwiesen`):isApo(inv)&&!inv.payment?.date?OK("in der Apotheke bezahlt"):OK(`überwiesen am ${dfmt(inv.payment?.date)}`))
+    :(c.overdue?BD("noch nicht überwiesen"):WT("noch nicht überwiesen"))+(c.overdue?` · ${BD("überfällig seit "+dfmt(c.due))}`:c.due?` · fällig ${dfmt(c.due)}`:"");
   if(c.fee>0)st+=` · inkl. ${eur(c.fee)} Mahngebühr`;
-  return `<div class="srow"><span class="l"><b>Arzt</b><span>${esc(payee(inv)||"Arzt")} · ${st}</span></span><span class="a">${paid?eur(inv.payment?.amount||c.amount):eur(c.open)}</span><span class="chev"></span></div>`;
+  return `<div class="srow"><span class="l"><b>Arzt</b><span>${esc(payee(inv)||"Arzt")}</span><span>${st}</span></span><span class="a">${paid?eur(inv.payment?.amount||c.amount):eur(c.open)}</span><span class="chev"></span></div>`;
 }
 /* ---- KI-Hilfe (Cloudflare Worker, siehe worker.js) ---- */
 const AI_URL="https://pkv-beihilfe-ki.katrag-olgun.workers.dev/";
