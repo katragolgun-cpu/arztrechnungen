@@ -1058,10 +1058,11 @@ function kontoMoves(){
   const ex=new Set(k.excl||[]),after=(d,key)=>d&&(d>k.date||(d===k.date&&!ex.has(key)));
   const out=[];
   for(const b of S.besch){if(!after(b.moneyIn,"b:"+b.id))continue;const v=bescheidPay(b);
-    if(v>0.004)out.push({date:b.moneyIn,amt:v,lab:`${SN(b.k)}-Bescheid vom ${dfmt(b.date)}`,sub:`Geld ist da · ${b.items.length} Rechnung${b.items.length===1?"":"en"}`,bid:b.id})}
+    if(v>0.004)out.push({date:b.moneyIn,at:b.moneyInAt||"",amt:v,lab:`${SN(b.k)}-Bescheid vom ${dfmt(b.date)}`,sub:`Geld ist da · ${b.items.length} Rechnung${b.items.length===1?"":"en"}`,bid:b.id})}
   for(const i of S.inv){const pd=i.payment?.date,v=r2(+i.payment?.amount||0);if(v<=0.004||!after(pd,"i:"+i.id))continue;
-    out.push({date:pd,amt:-v,lab:`${title(i)}`,sub:`Arzt bezahlt · ${i.patient}`,inv:i.id})}
-  return out.sort((a,b)=>b.date.localeCompare(a.date))}
+    out.push({date:pd,at:i.payment?.at||"",amt:-v,lab:`${title(i)}`,sub:`Arzt bezahlt · ${i.patient}`,inv:i.id})}
+  // v102: Neueste oben. Gleicher Tag: nach Uhrzeit der Eintragung (at). Ohne Uhrzeit: Geld rein gilt als früher als Geld raus.
+  return out.sort((a,b)=>b.date.localeCompare(a.date)||b.at.localeCompare(a.at)||a.amt-b.amt)}
 function kontoStand(){const k=S.settings.konto;return k?r2(k.start+kontoMoves().reduce((a,m)=>a+m.amt,0)):null}
 function kontoForm(first){
   const open=S.besch.filter(b=>geldOffen(b)).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
@@ -1156,7 +1157,7 @@ async function csvImport(file){
   $("#scrim").addEventListener("click",async ev=>{const a=ev.target.closest("[data-act]")?.dataset.act;
     if(a==="csvclose"){closeSheet();return}
     if(a==="csvtake"){const on=new Set([...document.querySelectorAll("[data-ch]:checked")].map(x=>x.dataset.ch));let n=0;
-      for(const h of S.csvHits)if(on.has(h.b.id)){const nb=structuredClone(h.b);nb.moneyIn=h.date;await saveBescheid(nb,true);n++}
+      for(const h of S.csvHits)if(on.has(h.b.id)){const nb=structuredClone(h.b);nb.moneyIn=h.date;nb.moneyInAt=nowIso();await saveBescheid(nb,true);n++}
       S.csvHits=null;closeSheet();render();scheduleSync();toast(n?`${n} Bescheid${n===1?"":"e"}: Geld ist da`:"Nichts übernommen")}});
   if(m.hits.length){const f=$("#scrim .sheet")?.querySelector(".sec");f?.insertAdjacentHTML("beforeend",`<div class="btnrow" style="margin-top:10px"><button type="button" class="btn primary" data-act="csvtake">Übernehmen</button></div>`)}
 }
@@ -1437,7 +1438,7 @@ function fname(inv,blob){return `${inv.invoiceDate||today()}_${inv.patient}_${ti
 /* ================= Geld ist da: gilt für den ganzen Bescheid ================= */
 async function moneyIn(bid){
   const b=S.besch.find(x=>x.id===bid);if(!b)return;
-  const nb=structuredClone(b);nb.moneyIn=today();await saveBescheid(nb);
+  const nb=structuredClone(b);nb.moneyIn=today();nb.moneyInAt=nowIso();await saveBescheid(nb);
   const pay=b.items.map(it=>S.inv.find(x=>x.id===it.invId)).filter(i=>i&&calc(i).step==="bezahlen").length,n=b.items.length;
   toast(`${SN(b.k)}: Geld da${n>1?` (gilt für alle ${n} Rechnungen dieses Bescheids)`:""}.`+(pay?` ${pay} Rechnung${pay===1?"":"en"} jetzt unter „Zu tun“ bezahlen.`:""));
 }
@@ -1841,7 +1842,7 @@ async function viewClick(e){
       if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:f.name});S.edit.giroSent=true}catch{}}
       else{const u=URL.createObjectURL(bl);const a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);S.edit.giroSent=true}
       }catch{toast("QR-Code konnte nicht erstellt werden")}return again()}
-    case "paid":inv.payment={date:today(),amount:r2((+inv.amount||0)+(+inv.fee||0))};S.edit.showPay=false;await saveInvoice(inv);toast("Als bezahlt markiert");return again();
+    case "paid":inv.payment={date:today(),at:nowIso(),amount:r2((+inv.amount||0)+(+inv.fee||0))};S.edit.showPay=false;await saveInvoice(inv);toast("Als bezahlt markiert");return again();
     case "paysec":S.edit.showPay=true;again();$(".nextstep")?.scrollIntoView({block:"start"});return;
     case "copy":{const p=payData(inv,calc(inv));let v=p[k];if(k==="amount")v=p.amount.toFixed(2).replace(".",",");try{await navigator.clipboard.writeText(String(v));toast("Kopiert: "+v)}catch{toast(String(v))}return}
     case "opendoc":return openRef(inv.doc);
@@ -2001,7 +2002,9 @@ function readForm(){
   inv.iban=inv.iban.replace(/\s+/g,"").toUpperCase();
   for(const k of ["pkv","bh"]){const s=inv[k]=inv[k]||{};s.rate=r2((+numIn(v(k+"_rate"))||0)/100);s.deduction=numIn(v(k+"_deduction"))||0;s.submitted=v(k+"_submitted")||null}
   if($("#bh_antrag")){const a=String(v("bh_antrag")).replace(/\D/g,"");if(a)inv.bh.antrag=a;else delete inv.bh.antrag}
-  inv.payment={...(inv.payment||{}),date:v("pay_date")||null,amount:numIn(v("pay_amount"))};
+  {const pd=v("pay_date")||null,old=(S.inv.find(x=>x.id===inv.id)||inv).payment?.date||null;
+    inv.payment={...(inv.payment||{}),date:pd,amount:numIn(v("pay_amount"))};
+    if(!pd)delete inv.payment.at;else if(pd!==old)inv.payment.at=nowIso()} // v102: Zeitpunkt der Eintragung für die Reihenfolge
   inv.fee=numIn(v("fee"))||0;
 }
 function refreshCalc(){readForm();for(const k of ["pkv","bh"]){const el=$("#"+k+"_exp");if(el)el.textContent=eur(side(S.edit.inv,k).expected)}}
@@ -2501,7 +2504,7 @@ function drawBescheid(){
     switch(x.dataset.act){
       case "bclose":{const back=S.edit.back;closeSheet();render();if(back)openView(back);return}
       case "bmoney":await moneyIn(bb.id);return drawBescheid();
-      case "bmoneyundo":{const nb=structuredClone(bb);nb.moneyIn=null;await saveBescheid(nb);toast("Geld wieder als offen markiert");return drawBescheid()}
+      case "bmoneyundo":{const nb=structuredClone(bb);nb.moneyIn=null;delete nb.moneyInAt;await saveBescheid(nb);toast("Geld wieder als offen markiert");return drawBescheid()}
       case "bopen":return openRef(bb.file);
       case "bdel":if(x.dataset.confirm!=="1"){x.dataset.confirm="1";x.textContent="Wirklich löschen? Nochmal tippen";return}
         await deleteBescheid(bb);closeSheet();toast("Bescheid gelöscht. Die Rechnungen warten wieder auf einen Bescheid.");return;
