@@ -692,6 +692,7 @@ const r2=n=>Math.round((+n||0)*100)/100;
 const eur=n=>(+n||0).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const addDays=(iso,n)=>{const d=new Date(iso+"T12:00:00");d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const tfmt=s=>/^\d{4}-\d{2}-\d{2}/.test(String(s||""))?dfmt(s):String(s||""); // v103: Behandlungsdatum einheitlich anzeigen
 const dfmt=s=>{if(!s)return "";const [y,m,d]=String(s).slice(0,10).split("-");return d+"."+m+"."+y};
 const days=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
 const addMonths=(iso,m)=>{const d=new Date(iso+"T12:00:00");d.setMonth(d.getMonth()+m);return d.toISOString().slice(0,10)};
@@ -1209,7 +1210,7 @@ function cardHtml({i,c},o={}){
   const nx=lineText(i,c,o.task);
   const tk=o.task?taskKey(o.task):"";
   return `<button type="button" class="card${sel?" selected":""}" data-id="${esc(i.id)}"${tk?` data-task="${esc(tk)}"`:""}${o.sel&&S.select?` data-sel="1" aria-pressed="${!!sel}"`:""}>
-    <div class="row1">${o.sel&&S.select?`<span class="tick" aria-hidden="true">${sel?"✓":""}</span>`:""}<div class="who"><div class="prov">${esc(title(i))}</div>${i.billing?`<div class="via">über ${esc(i.billing)}${i.treatDate?" · Behandlung "+esc(i.treatDate):""}</div>`:""}
+    <div class="row1">${o.sel&&S.select?`<span class="tick" aria-hidden="true">${sel?"✓":""}</span>`:""}<div class="who"><div class="prov">${esc(title(i))}</div>${i.billing?`<div class="via">über ${esc(i.billing)}${i.treatDate?" · Behandlung "+esc(tfmt(i.treatDate)):""}</div>`:""}
     <div class="meta"><span class="pchip">${avatarFor(i.patient)}${esc(i.patient||"?")}</span>${dfmt(i.invoiceDate)}${o.q&&i.invoiceNo?" · Nr. "+esc(i.invoiceNo):""}</div></div>
     <div class="amt">${eur(c.amount)}</div></div>
     ${o.step?`<div class="next">${esc(STEP_LABEL[c.step])}${c.tasks.length?` · ${c.tasks.length} Aufgabe${c.tasks.length===1?"":"n"}`:""}</div>`:nx?`<div class="next ${o.task&&o.task.t!=="einreichen"&&o.task.t!=="bezahlen"?"s-klaeren":"s-"+c.step}">${esc(nx)}</div>`:""}
@@ -1261,7 +1262,7 @@ function renderSummary(rows){
     for(const x of [c.pkv,c.bh]){if(x.state==="wait")req+=x.expected;else if(x.state==="todo")you+=x.expected;else if(x.moneyOpen)for(const p of x.parts){if((p.b.date||"")<lim)old+=p.amt;else way+=p.amt}
       if(x.cutOpen&&["ehe","original"].includes(x.reason))you+=x.diff}}
   const ex=[["Unterwegs",way,"way"],["Beantragt",req,"req"],["Wartet auf dich",you,"you"],["Geld prüfen",old,"old"]].filter(x=>x[1]>0.004);
-  $("#sumBar").innerHTML=`<span class="vals"><span class="pay" data-ov="pay">Offen beim Arzt <b>${eur(pay)}</b></span>${ex.length?ex.map(([l,v,f])=>`<span class="exp" data-ov="${f}">${l} <b>${eur(v)}</b></span>`).join(""):`<span class="exp">Erstattung erwartet <b>${eur(0)}</b></span>`}</span><span class="status" style="font-size:12px;opacity:.8;margin-left:auto">Überblick ›</span>`;
+  $("#sumBar").innerHTML=`<span class="vals"><span class="pay" data-ov="pay">Offen beim Arzt <b>${eur(pay)}</b></span>${ex.length?ex.map(([l,v,f])=>`<span class="exp" data-ov="${f}">${l} <b>${eur(v)}</b></span>`).join(""):`<span class="exp">Erstattung erwartet <b>${eur(0)}</b></span>`}</span><span class="chev" style="font-size:13px;margin-left:auto">Überblick ›</span>`;
   if(!PROD)$("#sub").textContent=`${S.inv.length} Rechnungen · ${S.besch.length} Bescheide`;
 }
 function renderBanner(){
@@ -1477,7 +1478,7 @@ function drawView(thumb){
     <div class="sec hero">
       <div class="big">${eur(c.amount)}</div>
       <div class="meta"><span class="pchip">${avatarFor(inv.patient)}${esc(inv.patient)}</span>${dfmt(inv.invoiceDate)}${inv.invoiceNo?" · Nr. "+esc(inv.invoiceNo):""}</div>
-      ${inv.billing?`<div class="via">Rechnung über ${esc(inv.billing)}${inv.treatDate?" · Behandlung "+esc(inv.treatDate):""}</div>`:inv.treatDate?`<div class="via">Behandlung ${esc(inv.treatDate)}</div>`:""}
+      ${inv.billing?`<div class="via">Rechnung über ${esc(inv.billing)}${inv.treatDate?" · Behandlung "+esc(tfmt(inv.treatDate)):""}</div>`:inv.treatDate?`<div class="via">Behandlung ${esc(tfmt(inv.treatDate))}</div>`:""}
       <div class="prog">${stepDots(c)}</div>
     </div>
     <div class="sec glance"><h3>Auf einen Blick</h3>${statusLine(inv,c.pkv)}${statusLine(inv,c.bh)}${payLine(inv,c)}</div>
@@ -1603,7 +1604,7 @@ function textBox(t,x,warn){const n=S.edit.texts.push({t,x})-1;
     <div class="btnrow"><button type="button" class="btn" data-act="copytxt" data-n="${n}">Text kopieren</button></div><p class="status" style="margin:4px 0 0">Platzhalter in eckigen Klammern vor dem Senden ersetzen.</p></details>`}
 const SIG=["","Mit freundlichen Grüßen","Olgun Katrag"];
 function rechText(inv,c){
-  const extra=[inv.invoiceNo&&`Rechnungsnummer ${inv.invoiceNo}`,inv.billing&&inv.doctor&&`Behandlung bei ${inv.doctor}${inv.treatDate?" am "+inv.treatDate:""}`].filter(Boolean);
+  const extra=[inv.invoiceNo&&`Rechnungsnummer ${inv.invoiceNo}`,inv.billing&&inv.doctor&&`Behandlung bei ${inv.doctor}${inv.treatDate?" am "+tfmt(inv.treatDate):""}`].filter(Boolean);
   return `Rechnung von ${payee(inv)||"?"} vom ${dfmt(inv.invoiceDate)} über ${eur(c.amount)}${extra.length?` (${extra.join(", ")})`:""}`;
 }
 function taskBody(inv,c,x){
@@ -1683,7 +1684,7 @@ function payLine(inv,c){
 /* ---- KI-Hilfe (Cloudflare Worker, siehe worker.js) ---- */
 const AI_URL="https://pkv-beihilfe-ki.katrag-olgun.workers.dev/";
 function aiContext(inv,c){
-  const L=[`Rechnung: ${title(inv)}${inv.billing?` über ${inv.billing}`:""}, Patient ${inv.patient}, Rechnungsdatum ${dfmt(inv.invoiceDate)}, Betrag ${eur(c.amount)}${inv.treatDate?`, Behandlung ${inv.treatDate}`:""}.`,
+  const L=[`Rechnung: ${title(inv)}${inv.billing?` über ${inv.billing}`:""}, Patient ${inv.patient}, Rechnungsdatum ${dfmt(inv.invoiceDate)}, Betrag ${eur(c.amount)}${inv.treatDate?`, Behandlung ${tfmt(inv.treatDate)}`:""}.`,
     `Aktueller Schritt in der App: ${STEP_LABEL[c.step]}. Offene Aufgaben: ${c.tasks.map(x=>TASK_LABEL[x.t]).join("; ")||"keine"}.`];
   for(const x of [c.bh,c.pkv]){if(x.state==="na")continue;const n=SN(x.k);
     L.push(`${n}: Anteil ${Math.round(x.rate*100)} %, erwartet ${eur(x.expected)}, ${x.state==="todo"?"noch nicht eingereicht":x.state==="wait"?`eingereicht am ${dfmt(x.s.submitted)}, Bescheid fehlt`:`Bescheid vom ${dfmt(x.b?.date)}: ${eur(x.received)} erstattet`}.`
@@ -2351,7 +2352,7 @@ async function proofMatchAI(){
   const used=new Set(e.rows.map(r=>r.id));
   const pool=e.appId?S.inv.filter(x=>antragIds(x,k).has(String(e.appId))):[];
   const cand=[...new Set([...pool,...S.inv.filter(x=>{const s=side(x,k);return s.state==="wait"||(s.state==="todo"&&s.rate>0)})])].slice(0,40);
-  const list=cand.map((x,j)=>`R${j+1}: ${x.patient}, ${title(x)}${x.billing?` über ${x.billing}`:""}, Rechnung vom ${dfmt(x.invoiceDate)}${x.treatDate?`, Behandlung ${x.treatDate}`:""}, Betrag ${eur(r2(x.amount))}, erwartete Erstattung ${eur(side(x,k).expected)}${used.has(x.id)?" (schon zugeordnet)":""}`).join("\n");
+  const list=cand.map((x,j)=>`R${j+1}: ${x.patient}, ${title(x)}${x.billing?` über ${x.billing}`:""}, Rechnung vom ${dfmt(x.invoiceDate)}${x.treatDate?`, Behandlung ${tfmt(x.treatDate)}`:""}, Betrag ${eur(r2(x.amount))}, erwartete Erstattung ${eur(side(x,k).expected)}${used.has(x.id)?" (schon zugeordnet)":""}`).join("\n");
   const q=`Ordne die Erstattungen im ${k==="bh"?"Beihilfe-Bescheid":"AXA-Bescheid (Leistungsabrechnung)"} den offenen Rechnungen R1, R2 … zu.
 Regeln: Eine Rechnung kann im Bescheid auf mehrere Zeilen aufgeteilt sein (z. B. Fallpauschale + Zimmer) – dann zusammenzählen. Achte auf Person und Rechnungsbetrag. Krankenhaustagegeld gehört zu keiner Rechnung. Steht bei einer Zahlung ein anderer Empfänger als Olgun Katrag (z. B. eine Klinik), gib ihn als "zahlung_an" an. Ordne nur zu, was sicher passt.
 Antworte NUR mit JSON: [{"rechnung":"R3","erstattet":12.34,"abgelehnt":0,"zahlung_an":"","hinweis":"kurzer Grund"}]`;
