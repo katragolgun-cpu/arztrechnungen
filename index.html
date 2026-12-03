@@ -3178,6 +3178,13 @@ function updateChip(){
 if(LS.get("gdirty")==="1")G.dirty=true;
 async function driveBlob(id){if(!tokenValid()||!id)return null;try{return await (await gfetch(`${API}/${id}?alt=media`)).blob()}catch{return null}}
 
+/* v109: Klären-Punkt Alkhayer 52,83 € erledigt (laut Olgun), ohne weitere Änderung (einmalig). */
+async function fixV109(){
+  const inv=S.inv.find(x=>x.id==="mweu1w7bwy8uz");const is=inv&&(inv.issues||[]).find(z=>z.id==="fix107alkhayer");
+  if(!is||is.done)return;
+  const c=structuredClone(inv);c.issues=c.issues.map(z=>z.id==="fix107alkhayer"?{...z,done:today()}:z);
+  await saveInvoice(c,true);scheduleSync();
+}
 /* v108: PVS 106,45 € – richtige Rechnung am 30.11.2026 bei AXA nachgereicht (laut Olgun). Klären-Punkt erledigt, Vermerk im Verlauf (einmalig). */
 async function fixV108(){
   const inv=S.inv.find(x=>x.id==="mweu1w7nib0k9");if(!inv)return;
@@ -3252,6 +3259,7 @@ async function fixV101(){let n=0;
   await fixV106();
   await fixV107();
   await fixV108();
+  await fixV109();
   if(tokenValid()&&!S.settings.driveLinked){S.settings.driveLinked=true;await dbPut("meta",{key:"settings",...S.settings})}
   render();updateChip();
   if(AUTH?.error)toast(AUTH.error==="access_denied"?"Anmeldung abgebrochen":"Anmeldung bei Google fehlgeschlagen ("+AUTH.error+")");
