@@ -3178,6 +3178,17 @@ function updateChip(){
 if(LS.get("gdirty")==="1")G.dirty=true;
 async function driveBlob(id){if(!tokenValid()||!id)return null;try{return await (await gfetch(`${API}/${id}?alt=media`)).blob()}catch{return null}}
 
+/* v108: PVS 106,45 € – richtige Rechnung am 30.11.2026 bei AXA nachgereicht (laut Olgun). Klären-Punkt erledigt, Vermerk im Verlauf (einmalig). */
+async function fixV108(){
+  const inv=S.inv.find(x=>x.id==="mweu1w7nib0k9");if(!inv)return;
+  const T="Rechnung am 30.11.2026 bei AXA nachgereicht. Der Hinweis im AXA-Bescheid vom 02.12.2026 bezog sich noch auf die vorher eingereichte Zahlungserinnerung. Jetzt auf den AXA-Bescheid warten.";
+  const is=(inv.issues||[]).find(z=>z.id==="fix107pvs");const hasLog=(inv.log||[]).some(l=>l.text===T);
+  if((!is||is.done)&&hasLog)return;
+  const c=structuredClone(inv);
+  if(is&&!is.done)c.issues=c.issues.map(z=>z.id==="fix107pvs"?{...z,done:today()}:z);
+  if(!hasLog)c.log=[...(c.log||[]),{date:"2026-11-30",text:T,short:"Bei AXA nachgereicht"}];
+  await saveInvoice(c,true);scheduleSync();
+}
 /* v107: Zwei offene Punkte aus der AXA-Leistungsabrechnung vom 02.12.2026 auf „Zu tun › Klären“ (einmalig, feste IDs gegen Doppel). */
 const FIX107=[
   {id:"mweu1w7bwy8uz",iid:"fix107alkhayer",kind:"fehlbuchung",text:"AXA-Bescheid 02.12.2026: AXA hat diese Rechnung (52,83 €) auf Pinar gebucht und 15,85 € (30 %) erstattet. In der App gehört sie zu Hamza (20 %). Prüfen, wem die Rechnung gehört. Gehört sie zu Hamza: AXA über die Fehlbuchung informieren."},
@@ -3240,6 +3251,7 @@ async function fixV101(){let n=0;
   await fixV101();
   await fixV106();
   await fixV107();
+  await fixV108();
   if(tokenValid()&&!S.settings.driveLinked){S.settings.driveLinked=true;await dbPut("meta",{key:"settings",...S.settings})}
   render();updateChip();
   if(AUTH?.error)toast(AUTH.error==="access_denied"?"Anmeldung abgebrochen":"Anmeldung bei Google fehlgeschlagen ("+AUTH.error+")");
