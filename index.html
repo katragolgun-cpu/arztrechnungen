@@ -2065,7 +2065,7 @@ function matchInvoices0(text,k,pool){
   const cands=[];
   for(const inv of pool){const s=side(inv,k);if(s.state==="na")continue;
     const a=r2(inv.amount);let score=0,refund=null,eligible=null,hints=[];
-    const re=a>0?amtRe(a):null;const li=re?lines.findIndex(l=>re.test(l)):-1;
+    const re=a>0?amtRe(a):null;const li=re?lines.findIndex(l=>re.test(l)&&!(k==="pkv"&&/^[\s.,\d€-]*$/.test(l))):-1; // v106: AXA-Zwischensumme je Person ist keine Rechnung
     if(li>=0){score+=2;
       const l=lines[li],m=l.match(re),rest=l.slice(m.index+m[0].length);const nums=[...rest.matchAll(/(\d{1,3}(?:\.\d{3})*,\d{2})/g)].map(x=>r2(x[1].replace(/\./g,"").replace(",",".")));
       if(k==="bh"&&nums.length>=2){eligible=nums[0];refund=nums[nums.length-1];
@@ -2203,7 +2203,7 @@ async function proofMatchAI(){
   const cand=[...new Set([...pool,...S.inv.filter(x=>{const s=side(x,k);return s.state==="wait"||(s.state==="todo"&&s.rate>0)})])].slice(0,40);
   const list=cand.map((x,j)=>`R${j+1}: ${x.patient}, ${title(x)}${x.billing?` über ${x.billing}`:""}, Rechnung vom ${dfmt(x.invoiceDate)}${x.treatDate?`, Behandlung ${tfmt(x.treatDate)}`:""}, Betrag ${eur(r2(x.amount))}, erwartete Erstattung ${eur(side(x,k).expected)}${used.has(x.id)?" (schon zugeordnet)":""}`).join("\n");
   const q=`Ordne die Erstattungen im ${k==="bh"?"Beihilfe-Bescheid":"AXA-Bescheid (Leistungsabrechnung)"} den offenen Rechnungen R1, R2 … zu.
-Regeln: Eine Rechnung kann im Bescheid auf mehrere Zeilen aufgeteilt sein (z. B. Fallpauschale + Zimmer) – dann zusammenzählen. Achte auf Person und Rechnungsbetrag. Krankenhaustagegeld gehört zu keiner Rechnung. Steht bei einer Zahlung ein anderer Empfänger als Olgun Katrag (z. B. eine Klinik), gib ihn als "zahlung_an" an. Ordne nur zu, was sicher passt.
+Regeln: Eine Rechnung kann im Bescheid auf mehrere Zeilen aufgeteilt sein (z. B. Fallpauschale + Zimmer) – dann zusammenzählen. Achte auf Person und Rechnungsbetrag. Krankenhaustagegeld gehört zu keiner Rechnung. Zwischensummen und „Erstattungsbetrag gesamt“ je Person sind keine Rechnungen. Steht bei einer Zahlung ein anderer Empfänger als Olgun Katrag (z. B. eine Klinik), gib ihn als "zahlung_an" an. Ordne nur zu, was sicher passt.
 Antworte NUR mit JSON: [{"rechnung":"R3","erstattet":12.34,"abgelehnt":0,"zahlung_an":"","hinweis":"kurzer Grund"}]`;
   try{const arr=aiJsonArray(await aiCall(q,`Offene Rechnungen:\n${list}\n\nBescheid:\n${(e.text||"").slice(0,8000)}`,1200));
     let n=0,upd=0;
@@ -2243,6 +2243,7 @@ ${list}`;
 async function applyProof(btn){
   const e=S.edit,sel=e.rows.filter(r=>r.on);
   if(!sel.length){setStatus("Bitte mindestens eine Rechnung auswählen.",true);return}
+  if(dupBescheid()&&btn.dataset.confirm!=="1"){btn.dataset.confirm="1";btn.textContent="Gibt es schon – trotzdem übernehmen?";setStatus("Diesen Bescheid gibt es vermutlich schon. Nur übernehmen, wenn es wirklich ein anderer ist.",true);return}
   btn.disabled=true;
   const res=await applyProofCore(e);
   closeSheet();render();scheduleSync();
@@ -2257,7 +2258,8 @@ async function applyProofCore(e){
   const fileId=await storeFile(blob,`${e.date}_${SN(k)}_Bescheid${blob.type==="application/pdf"?".pdf":".jpg"}`);
   // Bescheid ohne Dokument (von Hand eingetragen) wird durch den echten ersetzt
   for(const r of sel)for(const {b} of itemsOf(r.id,k))if(b.manual){const nb=structuredClone(b);nb.items=nb.items.filter(it=>it.invId!==r.id);if(nb.items.length)await saveBescheid(nb,true);else{await dbDel("bescheide",nb.id);S.deleted[nb.id]=nowIso();S.besch=S.besch.filter(x=>x.id!==nb.id)}}
-  const onlyOld=sel.every(r=>r.already);
+  // v106: Nachtrag zu altem Bescheid gilt nur dann als „Geld da“, wenn das Geld des Bescheids davor wirklich schon da ist
+  const onlyOld=sel.every(r=>r.already)&&sel.every(r=>{const l=itemsOf(r.id,k),last=l[l.length-1];return !last||!!last.b.moneyIn||r2(+last.it.refund||0)<=0.004});
   const b={k,date:e.date,appId:e.appId||null,total:e.total,payout:e.payout,correction:!!e.correction,manual:false,file:{fileId,own:true},
     items:sel.map(r=>{const inv=S.inv.find(x=>x.id===r.id);const it={invId:r.id,refund:r2(r.amount)};if(r.payee)it.direct=r.payee;if(r.eligible!=null&&r.eligible<r2(inv.amount)-0.004){it.eligible=r.eligible;if(r.note)it.note=r.note}if(r.ai?.rec)it.aiRec=r.ai.rec;return it}),
     moneyIn:onlyOld||sel.every(r=>r2(r.amount)<=0)?e.date:null};
@@ -3176,6 +3178,26 @@ function updateChip(){
 if(LS.get("gdirty")==="1")G.dirty=true;
 async function driveBlob(id){if(!tokenValid()||!id)return null;try{return await (await gfetch(`${API}/${id}?alt=media`)).blob()}catch{return null}}
 
+/* v106: Datenkorrektur AXA-Leistungsabrechnung vom 02.12.2026 (258,12 €).
+   Der Bescheid wurde am 03.12. zweimal übernommen; die zweite Übernahme hat „Geld da“ gesetzt und die Hamza-Zwischensumme
+   87,29 € als Rechnung r2026-012 gewertet. Zweite Übernahme entfernen, im ersten Bescheid zwei Beträge laut Bescheid richtigstellen. */
+async function fixV106(){
+  const dup=S.besch.find(b=>b.id==="mx764oq63qjel"&&b.k==="pkv"&&b.date==="2026-12-02"&&b.moneyIn==="2026-12-02");
+  const first=S.besch.find(b=>b.id==="mx7639xhgze5w"&&b.k==="pkv"&&b.date==="2026-12-02"&&!b.moneyIn);
+  if(!dup||!first)return;
+  await dbDel("bescheide",dup.id);S.deleted[dup.id]=nowIso();await dbPut("meta",{key:"deleted",items:S.deleted});
+  if(dup.file?.own&&dup.file.driveId&&dup.file.driveId!==first.file?.driveId)await queueTrash([dup.file.driveId]);
+  S.besch=S.besch.filter(x=>x.id!==dup.id);
+  const nb=structuredClone(first);let ch=false;
+  for(const it of nb.items){
+    if(it.invId==="mweu1w7bwy8uz"&&Math.abs(it.refund-10.57)<0.005){it.refund=15.85;ch=true;
+      const inv=S.inv.find(x=>x.id===it.invId);if(inv){const c=structuredClone(inv);
+        c.log=[...(c.log||[]),{date:today(),text:"AXA-Bescheid vom 02.12.2026: AXA hat diese Rechnung auf Pinar gebucht und 15,85 € (30 %) erstattet. In der App gehört sie zu Hamza (20 %, 10,57 €). Bitte prüfen, wem die Rechnung gehört.",short:"AXA auf Pinar gebucht – prüfen"}];
+        await saveInvoice(c,true)}}
+    if(it.invId==="mweupvxs9rj05"&&Math.abs(it.refund-174.54)<0.005){it.refund=174.53;ch=true}}
+  if(ch)await saveBescheid(nb,true);
+  reindex();scheduleSync();
+}
 /* v101: Datenkorrektur nach Abgleich mit dem Sparkasse-Export vom 01.12.2026.
    AXA hat die Krankenhausrechnungen teils direkt an die Kliniken gezahlt; Olgun hat nur den Rest überwiesen. */
 const FIX101=[
@@ -3207,6 +3229,7 @@ async function fixV101(){let n=0;
   }catch(err){$("#list").innerHTML=`<div class="empty">Speicher nicht verfügbar. Bitte nicht im privaten Modus öffnen.</div>`;return}
   reindex();S.loaded=true;
   await fixV101();
+  await fixV106();
   if(tokenValid()&&!S.settings.driveLinked){S.settings.driveLinked=true;await dbPut("meta",{key:"settings",...S.settings})}
   render();updateChip();
   if(AUTH?.error)toast(AUTH.error==="access_denied"?"Anmeldung abgebrochen":"Anmeldung bei Google fehlgeschlagen ("+AUTH.error+")");
