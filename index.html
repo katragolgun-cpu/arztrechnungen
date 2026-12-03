@@ -3178,6 +3178,15 @@ function updateChip(){
 if(LS.get("gdirty")==="1")G.dirty=true;
 async function driveBlob(id){if(!tokenValid()||!id)return null;try{return await (await gfetch(`${API}/${id}?alt=media`)).blob()}catch{return null}}
 
+/* v107: Zwei offene Punkte aus der AXA-Leistungsabrechnung vom 02.12.2026 auf „Zu tun › Klären“ (einmalig, feste IDs gegen Doppel). */
+const FIX107=[
+  {id:"mweu1w7bwy8uz",iid:"fix107alkhayer",kind:"fehlbuchung",text:"AXA-Bescheid 02.12.2026: AXA hat diese Rechnung (52,83 €) auf Pinar gebucht und 15,85 € (30 %) erstattet. In der App gehört sie zu Hamza (20 %). Prüfen, wem die Rechnung gehört. Gehört sie zu Hamza: AXA über die Fehlbuchung informieren."},
+  {id:"mweu1w7nib0k9",iid:"fix107pvs",kind:"original",text:"AXA-Bescheid 02.12.2026: AXA erkennt die Zahlungserinnerung vom 30.08.2026 nicht an und will die Rechnung. Duplikat ist bei der PVS angefordert (25.11.2026, Anfrage 844020). Nach Eingang bei AXA nachreichen."}];
+async function fixV107(){
+  for(const f of FIX107){const inv=S.inv.find(x=>x.id===f.id);if(!inv||(inv.issues||[]).some(z=>z.id===f.iid))continue;
+    const c=structuredClone(inv);c.issues=[...(c.issues||[]),{id:f.iid,kind:f.kind,text:f.text,created:today(),done:null}];
+    await saveInvoice(c,true);scheduleSync()}
+}
 /* v106: Datenkorrektur AXA-Leistungsabrechnung vom 02.12.2026 (258,12 €).
    Der Bescheid wurde am 03.12. zweimal übernommen; die zweite Übernahme hat „Geld da“ gesetzt und die Hamza-Zwischensumme
    87,29 € als Rechnung r2026-012 gewertet. Zweite Übernahme entfernen, im ersten Bescheid zwei Beträge laut Bescheid richtigstellen. */
@@ -3230,6 +3239,7 @@ async function fixV101(){let n=0;
   reindex();S.loaded=true;
   await fixV101();
   await fixV106();
+  await fixV107();
   if(tokenValid()&&!S.settings.driveLinked){S.settings.driveLinked=true;await dbPut("meta",{key:"settings",...S.settings})}
   render();updateChip();
   if(AUTH?.error)toast(AUTH.error==="access_denied"?"Anmeldung abgebrochen":"Anmeldung bei Google fehlgeschlagen ("+AUTH.error+")");
