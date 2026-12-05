@@ -476,7 +476,7 @@ details.fold>*+*{margin-top:10px}
   <section class="list" id="list" aria-live="polite"><div class="empty">Wird geladen …</div></section>
 </div>
 <div class="split" id="fabWrap"><button class="fab" id="btnAdd" type="button" aria-label="Rechnung fotografieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Fotografieren</button><button class="more" id="btnAddMore" type="button" aria-label="Weitere Wege zum Erfassen" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></div>
-<div class="addmenu" id="addMenu" role="menu" hidden><button type="button" role="menuitem" data-add="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Datei oder PDF wählen</button><button type="button" role="menuitem" data-add="pkv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/></svg>Bescheid AXA</button><button type="button" role="menuitem" data-add="bh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/></svg>Bescheid Beihilfe</button></div>
+<div class="addmenu" id="addMenu" role="menu" hidden><button type="button" role="menuitem" data-add="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Datei oder PDF wählen</button><button type="button" role="menuitem" data-add="pkv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/></svg>Bescheid AXA</button><button type="button" role="menuitem" data-add="bh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/></svg>Bescheid Beihilfe</button><button type="button" role="menuitem" data-add="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M9 13h6M9 17h6M9 9h2"/></svg>Behandlungsplan</button></div>
 <div class="selbar" id="selBar" hidden></div>
 <input type="file" id="pick" accept="image/*,application/pdf" hidden>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
@@ -500,13 +500,13 @@ const V2=PROD?"p2_":"v2_";
 const LS={get(k){try{return localStorage.getItem(V2+k)}catch{return null}},set(k,v){try{localStorage.setItem(V2+k,v)}catch{}},del(k){try{localStorage.removeItem(V2+k)}catch{}}};
 
 /* ================= Speicher (IndexedDB, eigene Datenbank der Testversion) ================= */
-const DB_NAME=PROD?"pkv-beihilfe":"pkv-beihilfe-v2",DB_VER=1;
+const DB_NAME=PROD?"pkv-beihilfe":"pkv-beihilfe-v2",DB_VER=2; // v110: Speicher „plans“ für Behandlungspläne
 let _db;
 function idb(){
   if(_db)return Promise.resolve(_db);
   return new Promise((res,rej)=>{
     const r=indexedDB.open(DB_NAME,DB_VER);
-    r.onupgradeneeded=()=>{const d=r.result;for(const [n,k] of [["invoices","id"],["bescheide","id"],["files","id"],["meta","key"]])if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:k})};
+    r.onupgradeneeded=()=>{const d=r.result;for(const [n,k] of [["invoices","id"],["bescheide","id"],["plans","id"],["files","id"],["meta","key"]])if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:k})};
     r.onsuccess=()=>{_db=r.result;res(_db)};r.onerror=()=>rej(r.error);
   });
 }
@@ -532,7 +532,7 @@ const DEFAULT_SETTINGS={
 const GROUPS={A:"Antragsteller",E:"Ehepartner",K:"Kind"};
 const SIDES=[["pkv","AXA"],["bh","Beihilfe"]];
 const SN=k=>k==="pkv"?"AXA":"Beihilfe";
-const S={inv:[],besch:[],deleted:{},settings:structuredClone(DEFAULT_SETTINGS),loaded:false,area:"zutun",archiv:"rechnungen",person:"alle",
+const S={inv:[],besch:[],plans:[],deleted:{},settings:structuredClone(DEFAULT_SETTINGS),loaded:false,area:"zutun",archiv:"rechnungen",person:"alle",
   edit:null,select:null,q:"",searchOpen:false,open:new Set(),closed:new Set(),guide:null,idx:new Map()};
 
 const $=s=>document.querySelector(s);
@@ -755,7 +755,7 @@ function rowsFor(){const rows=S.inv.map(i=>({i,c:calc(i)}));return S.person==="a
 function bescheidMine(b){return S.person==="alle"||b.items.some(it=>S.inv.find(x=>x.id===it.invId)?.patient===S.person)}
 function counts(rows){
   const nt=c=>c.tasks.filter(t=>t.t!=="bezahlen").length;
-  return {zutun:rows.reduce((a,r)=>a+nt(r.c),0),
+  return {zutun:rows.reduce((a,r)=>a+nt(r.c),0)+S.plans.filter(p=>planMine(p)&&planTodo(p)).length,
     laeuft:rows.filter(r=>r.c.step==="bescheid"||r.c.step==="geld"||r.c.objOpen).length};
 }
 // Bescheid wartet auf Geld: Betrag > 0, noch nicht als eingegangen markiert
@@ -841,8 +841,9 @@ function homeHtml(rows){
   const W=[...m.way.values()],wSum=tot(W),inSum=wSum+tot([...m.req.values()]);
   let h=`<section class="h-sec"><h2>Was muss ich tun?</h2>`;
   if(AG.length)h+=`<div class="h-box">${AG.map(([d,list])=>`<div class="h-task antrag"><span class="t"><b>Antragsnummer eintragen</b><span>Beihilfe vom ${dfmt(d)} · ${list.map(x=>esc(title(x).split(" (")[0])+" ("+esc(x.patient)+")").join(", ")}</span></span>${antragInput(d,"antragsave")}</div>`).join("")}</div>`;
+  const PT=planTasksHtml();h+=PT;
   if(tasks.length)h+=`<div class="h-box">${tasks.map(x=>`<button type="button" class="h-task h-row" data-open="${esc(x.i.id)}">${ini(x.i.patient)}<span class="t"><b>${esc(title(x.i))}</b><span${x.warn?' class="warn"':""}>${esc(x.i.patient)} · ${esc(x.sub)}</span></span>${CHEV}</button>`).join("")}</div>`;
-  else if(!AG.length)h+=`<div class="h-box"><div class="h-task"><span class="t"><b>Nichts zu tun</b><span>Alles wartet auf andere oder ist erledigt.</span></span></div></div>`;
+  else if(!AG.length&&!PT)h+=`<div class="h-box"><div class="h-task"><span class="t"><b>Nichts zu tun</b><span>Alles wartet auf andere oder ist erledigt.</span></span></div></div>`;
   if(tasks.filter(x=>x.t.t==="einreichen").length>1)h+=`<button type="button" class="h-more" data-act="selstart">Mehrere als eingereicht markieren</button>`;
   h+=`</section><section class="h-sec"><h2>Wo steht mein Geld?</h2><div class="h-money">`;
   const line=(f,l,v,s,cls="")=>`<button type="button" class="h-mrow" data-act="ovopen" data-f="${f}"><span class="l"><b>${l}</b><span${cls?` class="${cls}"`:""}>${s}</span></span><span class="a">${eur(v)}</span>${CHEV}</button>`;
@@ -885,6 +886,7 @@ function laeuftHtml(rows){
   if(gm.length){h+=sectionHead("Warten auf Geld",gm.length);for(const r of gm)h+=cardHtml(r,{})}
   const ob=rows.filter(r=>r.c.objOpen);
   if(ob.length){h+=sectionHead("Widerspruch läuft",ob.length);for(const r of ob)h+=cardHtml(r,{})}
+  h+=plansLaeuftHtml();
   return h;
 }
 // Ein Bescheid als Karte: Datum, Summe, Rechnungen, Geld-Knopf
@@ -1204,6 +1206,7 @@ document.addEventListener("click",e=>{
     if(act==="importstart")return openSettings("import");
     if(act==="connect")return connectDrive();
   }
+  const pl=e.target.closest("[data-plan]");if(pl){openPlan(pl.dataset.plan);return}
   const opp=e.target.closest("[data-openpay]");if(opp){openView(opp.dataset.openpay,"pay");return}
   const op=e.target.closest("[data-open]");if(op){openView(op.dataset.open);return}
   const bm=e.target.closest("[data-bid]");if(bm){openBescheid(bm.dataset.bid);return}
@@ -1219,6 +1222,7 @@ $("#btnAddMore").addEventListener("click",e=>{e.stopPropagation();addMenu($("#ad
 document.addEventListener("click",e=>{if(!$("#addMenu").hidden&&!e.target.closest("#addMenu,#btnAddMore"))addMenu(false)},true);
 $("#addMenu").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(!b)return;addMenu(false);const k=b.dataset.add;
   if(k==="file"){const p=$("#pick");p.value="";p.onchange=()=>{const f=p.files[0];if(f)openNew({file:f})};p.click();return}
+  if(k==="plan"){scanDocument("Behandlungsplan scannen").then(r=>{if(r)openPlanNew(r.pdf||r.file)});return}
   startProof(k)});
 $("#sumBar").addEventListener("click",ev=>{const f=ev.target.closest("[data-ov]")?.dataset.ov;if(f==="pay"){S.area="konto";closeSearch();render();window.scrollTo({top:0});return}overviewSheet({way:"in",req:"in"}[f]||f||"in")});
 $("#btnSettings").addEventListener("click",()=>openSettings());
@@ -1245,7 +1249,7 @@ function field(label,id,val,type="text",cls="",extra=""){
 /* ================= Speichern ================= */
 function rateFor(name){const p=S.settings.people.find(x=>x.name===name);const g=p?.group||"A";return {group:g,...(S.settings.rates[g]||{pkv:0,bh:0})}}
 async function saveInvoice(inv,quiet){
-  inv.updatedAt=nowIso();if(!inv.id){inv.id=uid();inv.createdAt=inv.updatedAt}
+  inv.updatedAt=nowIso();if(!inv.id){autoPlan(inv);inv.id=uid();inv.createdAt=inv.updatedAt}
   await dbPut("invoices",inv);
   const i=S.inv.findIndex(x=>x.id===inv.id);if(i>=0)S.inv[i]=inv;else S.inv.push(inv);
   if(!quiet){render();scheduleSync()}
@@ -1330,7 +1334,7 @@ function drawView(thumb){
       ${inv.billing?`<div class="via">Rechnung über ${esc(inv.billing)}${inv.treatDate?" · Behandlung "+esc(tfmt(inv.treatDate)):""}</div>`:inv.treatDate?`<div class="via">Behandlung ${esc(tfmt(inv.treatDate))}</div>`:""}
       <div class="prog">${stepDots(c)}</div>
     </div>
-    <div class="sec glance"><h3>Auf einen Blick</h3>${statusLine(inv,c.pkv)}${statusLine(inv,c.bh)}${payLine(inv,c)}</div>
+    <div class="sec glance"><h3>Auf einen Blick</h3>${statusLine(inv,c.pkv)}${statusLine(inv,c.bh)}${payLine(inv,c)}${planLine(inv)}</div>
     <div class="sec nextstep"><h3>Nächster Schritt · ${esc(STEP_LABEL[c.step])}</h3>${nextHtml(inv,c)}</div>
     ${klaerenHtml(inv,c)}
     ${S.edit.thumb?`<div class="sec">${S.edit.thumb}</div>`:""}
@@ -1522,6 +1526,9 @@ function statusLine(inv,x){
   const left=`<span class="l"><b>${SN(x.k)}</b><span>${sub}</span><span>${money}</span></span><span class="a${x.state==="wait"||x.state==="todo"?" est":""}">${amt}</span>`;
   return (bid?`<button type="button" class="srow" data-bid="${esc(bid)}">${left}${CHEV}</button>`:`<div class="srow">${left}<span class="chev"></span></div>`)+extra;
 }
+// v110: Verweis auf den Behandlungsplan
+function planLine(inv){const p=inv.planId&&S.plans.find(x=>x.id===inv.planId);if(!p)return "";
+  return `<button type="button" class="srow" data-act="planopen" data-plan="${esc(p.id)}"><span class="l"><b>Plan</b><span>${esc(planTitle(p))}${inv.planAuto?" · automatisch zugeordnet":""}</span><span>Summe laut Plan ${eur(p.amount)}</span></span><span class="a"></span>${CHEV}</button>`}
 function payLine(inv,c){
   const paid=!c.unpaid;
   let st=paid?(c.open<-0.004?BD(`${eur(-c.open)} zu viel überwiesen`):isApo(inv)&&!inv.payment?.date?OK("in der Apotheke bezahlt"):OK(`überwiesen am ${dfmt(inv.payment?.date)}`))
@@ -1632,6 +1639,7 @@ async function viewClick(e){
   const again=()=>drawView();
   switch(b.dataset.act){
     case "close":S.guide=null;closeSheet();return render();
+    case "planopen":closeSheet();return openPlan(b.dataset.plan);
     case "gnext":return guideNext();
     case "gstop":return guideStop();
     case "copytxt":{const o=S.edit.texts?.[+b.dataset.n];if(!o)return;try{await navigator.clipboard.writeText(o.x);toast("Text kopiert")}catch{toast("Kopieren nicht möglich – Text markieren")}return}
@@ -1703,6 +1711,213 @@ async function viewClick(e){
   }
 }
 
+/* ================= v110: Behandlungsplan / Kostenvoranschlag (z. B. Heil- und Kostenplan vom Zahnarzt) =================
+   Ein Plan ist keine Rechnung: Er zählt nicht als offen beim Arzt und nicht im Konto.
+   Je Seite (AXA, Beihilfe): einreichen oder „nicht nötig“, danach Zusage von Hand eintragen.
+   Spätere Rechnungen werden mit dem Plan verknüpft (inv.planId) und mit Plan und Zusage verglichen. */
+const PLAN_RE=/(behandlungsplan|heil-?\s*und\s*kostenplan|kostenvoranschlag|kostenplan)/i;
+const NOT_PLAN_RE=/(liquidation|rechnungsbetrag|rechnungsnummer|rechnung\s+nr|bitte\s+zahlen\s+sie)/i;
+const isPlanText=t=>PLAN_RE.test(t||"")&&!NOT_PLAN_RE.test(t||"");
+function blankPlan(){const p=S.settings.people[0]?.name||"";
+  return {id:null,patient:p,doctor:"",hkpNr:"",date:today(),amount:"",note:"",doc:{},pkv:{},bh:{},done:null,log:[]}}
+function planSide(p,k){const s=p[k]||{};
+  const state=s.skip?"na":s.ok!=null&&s.ok!==""?"ok":s.submitted?"wait":"todo";
+  return {k,s,state}}
+function planInvoices(p){return S.inv.filter(i=>i.planId===p.id).sort((a,b)=>(a.invoiceDate||"").localeCompare(b.invoiceDate||""))}
+function planTodo(p){return !p.done&&["pkv","bh"].some(k=>planSide(p,k).state==="todo")}
+function planMine(p){return S.person==="alle"||p.patient===S.person}
+const planTitle=p=>`HKP${p.hkpNr?" "+p.hkpNr:""} · ${p.doctor||"Ohne Praxis"}`;
+// Kennwort aus dem Praxisnamen: das längste Wort ohne Titel, für den Vergleich mit Rechnungen
+const PLAN_STOP=/^(dr|med|dent|priv|doz|prof|praxis|zahnarzt|zahnärztin|zahnarztpraxis|kollegen|und|msc|mvz|für|fuer|der|die|das)$/i;
+function nameKey(s){return String(s||"").toLowerCase().replace(/[^a-zäöüß\s-]/g," ").split(/[\s-]+/).filter(w=>w.length>=4&&!PLAN_STOP.test(w)).sort((a,b)=>b.length-a.length)}
+function sameDoctor(a,b){const A=nameKey(a),B=new Set(nameKey(b));return A.some(w=>B.has(w))}
+// Neue Rechnung: genau ein offener Plan derselben Person und Praxis -> automatisch verknüpfen
+function autoPlan(inv){
+  if(inv.planId!==undefined)return;
+  const l=S.plans.filter(p=>!p.done&&p.patient===inv.patient&&(sameDoctor(p.doctor,inv.doctor)||sameDoctor(p.doctor,inv.billing)));
+  if(l.length===1){inv.planId=l[0].id;inv.planAuto=true}
+}
+// Ablage in Drive: wie Rechnungen – solange AXA offen ist im Ordner zum Einreichen
+function planParts(p){
+  if(planSide(p,"pkv").state==="todo")return ["Zum Einreichen","AXA",cleanName(p.patient||"Ohne Person")];
+  if(planSide(p,"bh").state==="todo")return ["Zum Einreichen","Beihilfe"];
+  return ["Behandlungspläne",(p.date||today()).slice(0,4)];
+}
+const planFileName=p=>`${p.date||today()}_${cleanName(p.patient)}_HKP_${cleanName(p.doctor||"Praxis")}_${r2(p.amount).toFixed(2).replace(".",",")}.pdf`;
+async function placePlanDoc(p){
+  const d=p.doc;if(!d?.driveId||!d.own)return false;
+  const parts=planParts(p),key=parts.join("/");if(d.folder===key)return false;
+  const target=await ensurePath(parts);
+  let meta;try{meta=await (await gfetch(`${API}/${d.driveId}?fields=parents,name`)).json()}catch(e){if(e.code==="auth")throw e;return false}
+  const parents=meta.parents||[];
+  if(!parents.includes(target)){
+    await gfetch(`${API}/${d.driveId}?addParents=${target}&removeParents=${parents.join(",")}&fields=id`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:"{}"});
+    glog("Verschoben: "+meta.name+" -> "+key)}
+  d.folder=key;d.name=meta.name;return true;
+}
+async function savePlan(p,quiet){
+  p.updatedAt=nowIso();if(!p.id){p.id=uid();p.createdAt=p.updatedAt}
+  await dbPut("plans",p);
+  const i=S.plans.findIndex(x=>x.id===p.id);if(i>=0)S.plans[i]=p;else S.plans.push(p);
+  if(!quiet){render();scheduleSync()}
+}
+const planLog=(p,t)=>{p.log=[...(p.log||[]),{d:nowIso(),t}]};
+// Text eines Plans lesen: HKP-Nr., Datum, Summe, Person, Praxis
+function parsePlan(text,p){
+  const t=String(text||""),num=x=>numIn(x);
+  const nr=t.match(/(?:HKP|Plan)[\s-]*Nr\.?\s*:?\s*(\d{3,})/i);if(nr)p.hkpNr=nr[1];
+  const d=t.match(/\b(\d{2})\.(\d{2})\.(20\d{2})\b/);if(d)p.date=`${d[3]}-${d[2]}-${d[1]}`;
+  const sums=[...t.matchAll(/(?:insgesamt|gesamtkosten|gesamtsumme|summe\s+gesamt)[^\d\n]{0,40}(\d{1,3}(?:\.\d{3})+,\d{2}|\d+,\d{2})/gi)];
+  if(sums.length)p.amount=num(sums[sums.length-1][1]);
+  const pat=t.match(/Patient(?:in)?\s*:?\s*([^\n]{2,60})/i);
+  const hay=(pat?pat[1]:t).toLowerCase();
+  const who=S.settings.people.find(x=>hay.includes(x.name.toLowerCase())||(x.name==="Pinar"&&hay.includes("pınar")));if(who)p.patient=who.name;
+  // Praxis: zuerst bekannte Ärzte aus früheren Rechnungen, sonst „Dr. …“ aus dem Kopf
+  const low=t.toLowerCase();
+  const known=[...new Set(S.inv.map(i=>i.doctor).filter(Boolean))].find(n=>nameKey(n).some(w=>low.includes(w)));
+  if(known)p.doctor=known;
+  else{const m=t.match(/Dr\.\s*(?:med\.?\s*)?(?:dent\.?\s*)?(?:[A-ZÄÖÜ]\.\s*)?([A-ZÄÖÜ][a-zäöüß]{2,})/);if(m)p.doctor="Dr. "+m[1]}
+  return p;
+}
+
+/* ---- Erfassen und Bearbeiten ---- */
+async function openPlanNew(file,known){
+  const p=blankPlan();S.edit={mode:"plan-edit",plan:p,file,urls:[]};drawPlanEditor();
+  if(!file)return;
+  setStatus("Plan wird gelesen …");
+  try{const t=known||await readText({file});if(S.edit?.plan!==p)return;parsePlan(t,p);drawPlanEditor();
+    setStatus(p.amount!==""?"Bitte die erkannten Angaben prüfen.":"Summe nicht erkannt. Bitte eintragen.",p.amount==="")}
+  catch{setStatus("Text nicht lesbar. Bitte von Hand eintragen.",true)}
+}
+function drawPlanEditor(){
+  const {plan:p,file}=S.edit;const isNew=!p.id;
+  const opts=S.settings.people.map(x=>`<option ${x.name===p.patient?"selected":""}>${esc(x.name)}</option>`).join("");
+  const st=$("#edStatus")?.outerHTML||`<div id="edStatus" class="status" style="margin-top:10px"></div>`;
+  sheet(isNew?"Neuer Behandlungsplan":"Plan bearbeiten",`${st}
+    <div class="sec">${file?`<p class="status" style="margin:0 0 8px">Dokument: ${esc(file.name||"Scan")}</p>`:""}<div class="grid2">
+      <label class="f">Person<select id="pl_patient">${opts}</select></label>
+      ${field("Summe laut Plan (€)","pl_amount",p.amount===""||p.amount==null?"":r2(p.amount).toFixed(2),"number")}
+      ${field("Praxis / Arzt","pl_doctor",p.doctor,"text","full",'autocomplete="off" list="docList"')}
+      ${field("HKP-Nr.","pl_nr",p.hkpNr,"text","",'autocomplete="off"')}
+      ${field("Datum des Plans","pl_date",p.date,"date")}
+      ${field("Notiz","pl_note",p.note,"text","full")}
+    </div><datalist id="docList">${known("doctor")}</datalist>
+    <p class="status" style="margin:8px 0 0">Ein Plan ist keine Rechnung. Er erscheint nicht unter „offen beim Arzt“ und nicht im Konto.</p></div>
+    ${isNew?"":`<div class="sec"><h3>Löschen</h3><div class="btnrow"><button type="button" class="btn danger" data-act="pldel">Plan löschen</button></div></div>`}`,
+    `<button type="button" class="btn" data-act="plcancel">Abbrechen</button><button type="button" class="btn primary" data-act="plsave">Speichern</button>`);
+  $("#scrim").addEventListener("click",planEditClick);
+}
+function readPlanForm(){const p=S.edit.plan,v=id=>$("#"+id)?.value??"";
+  p.patient=v("pl_patient");p.amount=numIn(v("pl_amount"));p.doctor=v("pl_doctor").trim();p.hkpNr=v("pl_nr").trim();p.date=v("pl_date")||today();p.note=v("pl_note").trim()}
+async function planEditClick(e){
+  const b=e.target.closest("[data-act]");if(!b)return;const act=b.dataset.act;
+  if(act==="plcancel"){const id=S.edit.plan.id;closeSheet();if(id)openPlan(id);return}
+  if(act==="plsave"){
+    readPlanForm();const p=S.edit.plan;
+    if(p.amount===""||!p.doctor){setStatus("Bitte mindestens Praxis und Summe eintragen.",true);return}
+    b.disabled=true;
+    try{if(S.edit.file){const f=S.edit.file;const blob=f.type.startsWith("image/")?await shrink(f,2200,0.85):f;
+        p.doc={fileId:await storeFile(blob,planFileName(p)),own:true};S.edit.file=null}
+      if(!p.id)planLog(p,"Plan erfasst");
+      await savePlan(p);toast("Plan gespeichert");const id=p.id;closeSheet();openPlan(id)}
+    catch(err){setStatus("Speichern fehlgeschlagen: "+(err?.message||err),true);b.disabled=false}
+    return}
+  if(act==="pldel"){
+    if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent="Wirklich löschen? Nochmal tippen";return}
+    const p=S.edit.plan;
+    for(const inv of planInvoices(p)){const c=structuredClone(inv);c.planId=null;delete c.planAuto;await saveInvoice(c,true)}
+    await dbDel("plans",p.id);if(p.doc?.fileId)await dbDel("files",p.doc.fileId).catch(()=>{});
+    S.deleted[p.id]=nowIso();await dbPut("meta",{key:"deleted",items:S.deleted});
+    if(p.doc?.own&&p.doc.driveId)await queueTrash([p.doc.driveId]);
+    S.plans=S.plans.filter(x=>x.id!==p.id);closeSheet();render();toast("Plan gelöscht");scheduleSync();
+  }
+}
+
+/* ---- Ansicht eines Plans ---- */
+function openPlan(id){if(!S.plans.some(x=>x.id===id))return;S.edit={mode:"plan",id,urls:[]};drawPlan()}
+function planSideHtml(p,k){
+  const x=planSide(p,k),n=SN(k),s=x.s;
+  let h=`<div class="sec"><h3>${n}</h3>`;
+  if(x.state==="na")h+=`<p class="status" style="margin:0 0 8px">Nicht eingereicht (nicht nötig).</p><div class="btnrow"><button type="button" class="btn link" data-act="plundo" data-k="${k}">Doch einreichen</button></div>`;
+  else if(x.state==="todo")h+=`<p class="status" style="margin:0 0 8px">Noch nicht eingereicht.</p><div class="btnrow"><button type="button" class="btn primary" data-act="plsub" data-k="${k}">Heute eingereicht</button><button type="button" class="btn" data-act="plskip" data-k="${k}">Nicht nötig</button></div>`;
+  else{
+    h+=`<p class="status" style="margin:0 0 8px">Eingereicht am ${dfmt(s.submitted)}${x.state==="ok"?` · Zusage ${eur(s.ok)}${s.okDate?" vom "+dfmt(s.okDate):""}`:` · wartet auf Zusage`}</p>`;
+    if(x.state==="wait"||S.edit.okEdit===k)h+=`<div class="grid2">${field("Zusage (€)","pl_ok_"+k,s.ok??"","number")}${field("Zusage vom","pl_okd_"+k,s.okDate||today(),"date")}</div>
+      <div class="btnrow"><button type="button" class="btn primary" data-act="plok" data-k="${k}">Zusage speichern</button><button type="button" class="btn link" data-act="plundo" data-k="${k}">Doch nicht eingereicht</button></div>`;
+    else h+=`<div class="btnrow"><button type="button" class="btn link" data-act="plokedit" data-k="${k}">Zusage ändern</button></div>`}
+  return h+`</div>`;
+}
+function planCompareHtml(p){
+  const L=planInvoices(p),sum=r2(L.reduce((a,i)=>a+(+i.amount||0),0)),plan=+p.amount||0;
+  let h=`<div class="sec"><h3>Rechnungen zu diesem Plan</h3>`;
+  if(!L.length)return h+`<p class="status" style="margin:0">Noch keine. Neue Rechnungen derselben Person und Praxis werden automatisch zugeordnet, sonst unter „Bearbeiten“ der Rechnung.</p></div>`;
+  h+=L.map(i=>`<button type="button" class="h-task h-row" data-act="plinv" data-id="${esc(i.id)}"><span class="t"><b>${esc(title(i))}</b><span>${dfmt(i.invoiceDate)} · ${eur(i.amount)}</span></span>${CHEV}</button>`).join("");
+  const over=sum-plan;
+  h+=`<div class="calc"><span>Abgerechnet</span><span class="num">${eur(sum)} von ${eur(plan)}</span></div>`;
+  if(over>0.004)h+=`<div class="checkline" style="margin-top:8px">Die Rechnungen liegen ${eur(over)} über dem Plan.</div>`;
+  for(const k of ["pkv","bh"]){const s=p[k]||{};if(s.ok==null||s.ok==="")continue;
+    const got=r2(L.reduce((a,i)=>a+side(i,k).received,0)),exp=r2(L.reduce((a,i)=>a+side(i,k).expected,0));
+    h+=`<div class="calc"><span>${SN(k)}: Zusage ${eur(s.ok)}</span><span class="num">erwartet ${eur(exp)} · erstattet ${eur(got)}</span></div>`;
+    if(exp-(+s.ok)>0.004)h+=`<div class="checkline" style="margin-top:8px">${SN(k)}: erwartete Erstattung liegt ${eur(exp-(+s.ok))} über der Zusage.</div>`}
+  return h+`</div>`;
+}
+function drawPlan(){
+  const p=S.plans.find(x=>x.id===S.edit.id);if(!p)return closeSheet();
+  const hasDoc=!!(p.doc?.fileId||p.doc?.driveId||p.doc?.url);
+  sheet(planTitle(p),`
+    <div id="edStatus" class="status" style="margin-top:10px"></div>
+    <div class="sec hero"><div class="big">${eur(p.amount)}</div>
+      <div class="meta"><span class="pchip">${avatarFor(p.patient)}${esc(p.patient)}</span>Behandlungsplan vom ${dfmt(p.date)}${p.hkpNr?" · Nr. "+esc(p.hkpNr):""}</div>
+      <div class="via">${esc(p.doctor)}${p.done?" · abgeschlossen am "+dfmt(p.done):""}</div>
+      ${p.note?`<p class="status" style="margin:6px 0 0">${esc(p.note)}</p>`:""}</div>
+    ${planSideHtml(p,"pkv")}${planSideHtml(p,"bh")}
+    ${planCompareHtml(p)}
+    <div class="sec"><div class="btnrow">${hasDoc?`<button type="button" class="btn" data-act="pldoc">Plan öffnen</button>`:""}<button type="button" class="btn" data-act="pledit">Bearbeiten</button>
+      ${p.done?`<button type="button" class="btn" data-act="plreopen">Wieder öffnen</button>`:`<button type="button" class="btn" data-act="pldone">Abschließen</button>`}</div>
+      ${(p.log||[]).length?`<p class="status" style="margin:10px 0 0">${p.log.slice(-6).map(l=>`${dfmt(l.d)} ${esc(l.t)}`).join("<br>")}</p>`:""}</div>`,
+    `<button type="button" class="btn" data-act="plclose">Schließen</button>`);
+  $("#scrim").addEventListener("click",planClick);
+}
+async function planClick(e){
+  const b=e.target.closest("[data-act]");if(!b)return;const act=b.dataset.act,k=b.dataset.k;
+  const p=structuredClone(S.plans.find(x=>x.id===S.edit.id));if(!p)return;p[k]=p[k]||{};
+  const done=async msg=>{if(msg)planLog(p,msg);S.edit.okEdit=null;await savePlan(p);drawPlan()};
+  switch(act){
+    case "plclose":closeSheet();return render();
+    case "pldoc":return openRef(p.doc);
+    case "pledit":S.edit={mode:"plan-edit",plan:p,file:null,urls:[]};return drawPlanEditor();
+    case "plinv":closeSheet();return openView(b.dataset.id);
+    case "plsub":p[k].submitted=today();delete p[k].skip;return done(`${SN(k)} eingereicht`);
+    case "plskip":p[k]={skip:true};return done(`${SN(k)}: nicht nötig`);
+    case "plundo":p[k]={};return done(`${SN(k)} zurückgesetzt`);
+    case "plokedit":S.edit.okEdit=k;return drawPlan();
+    case "plok":{const v=numIn($("#pl_ok_"+k)?.value);if(v===""){setStatus("Bitte den Betrag der Zusage eintragen.",true);return}
+      p[k].ok=v;p[k].okDate=$("#pl_okd_"+k)?.value||today();return done(`${SN(k)}: Zusage ${eur(v)}`)}
+    case "pldone":p.done=today();return done("Abgeschlossen");
+    case "plreopen":p.done=null;return done("Wieder geöffnet");
+  }
+}
+
+/* ---- Listen: Start (einreichen) und Läuft (offene Pläne) ---- */
+function planRow(p){
+  const st=["pkv","bh"].map(k=>{const x=planSide(p,k);return x.state==="na"?"":`${SN(k)} ${x.state==="todo"?"einreichen":x.state==="wait"?"wartet auf Zusage":"Zusage "+eur(x.s.ok)}`}).filter(Boolean).join(" · ");
+  const n=planInvoices(p).length;
+  return `<button type="button" class="h-task h-row" data-plan="${esc(p.id)}">${ini(p.patient)}<span class="t"><b>${esc(planTitle(p))}</b><span>${esc(p.patient)} · ${eur(p.amount)}${st?" · "+esc(st):""}${n?` · ${n} Rechnung${n===1?"":"en"}`:""}</span></span>${CHEV}</button>`;
+}
+function planTasksHtml(){
+  const l=S.plans.filter(p=>planMine(p)&&planTodo(p));if(!l.length)return "";
+  return `<div class="h-box">${l.map(p=>`<button type="button" class="h-task h-row" data-plan="${esc(p.id)}">${ini(p.patient)}<span class="t"><b>${esc(planTitle(p))}</b><span>${esc(p.patient)} · Behandlungsplan einreichen bei ${["pkv","bh"].filter(k=>planSide(p,k).state==="todo").map(SN).join(" und ")}</span></span>${CHEV}</button>`).join("")}</div>`;
+}
+function plansLaeuftHtml(){
+  const mine=S.plans.filter(planMine).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  const open=mine.filter(p=>!p.done),fin=mine.filter(p=>p.done);
+  if(!open.length&&!fin.length)return "";
+  let h=sectionHead("Behandlungspläne",open.length);
+  h+=open.length?`<div class="h-box">${open.map(planRow).join("")}</div>`:`<div class="empty">Kein offener Plan.</div>`;
+  if(fin.length)h+=grp("plaene-fertig","Abgeschlossene Pläne",`${fin.length}`,"",`<div class="h-box">${fin.map(planRow).join("")}</div>`,false);
+  return h;
+}
+
 /* ================= Dateien von außen: Teilen-Menü und „Öffnen mit“ ================= */
 async function takeShared(){
   history.replaceState(null,"",location.pathname);
@@ -1719,14 +1934,16 @@ async function takeIncoming(f){
   toast("Dokument wird gelesen …");
   let text="";try{text=await readText({file:f})}catch{}
   if(text&&BESCHEID_RE.test(text))return openProof({file:f});
+  if(text&&isPlanText(text))return openPlanNew(f,text); // v110: Behandlungsplan
   if(text&&text.replace(/\s/g,"").length>80)return openNew({file:f});
   sheet("Dokument übernehmen",`<div class="sec"><p class="status" style="margin:0">${esc(f.name)}</p>
-    <div class="btnrow"><button type="button" class="btn primary" data-act="inproof">Bescheid</button><button type="button" class="btn" data-act="ininv">Neue Rechnung</button></div></div>`,
+    <div class="btnrow"><button type="button" class="btn primary" data-act="inproof">Bescheid</button><button type="button" class="btn" data-act="ininv">Neue Rechnung</button><button type="button" class="btn" data-act="inplan">Behandlungsplan</button></div></div>`,
     `<button type="button" class="btn" data-act="incancel">Abbrechen</button>`);
   $("#scrim").addEventListener("click",ev=>{const b=ev.target.closest("[data-act]");if(!b)return;
     if(b.dataset.act==="incancel")return closeSheet();
     if(b.dataset.act==="inproof"){closeSheet();return openProof({file:f})}
-    if(b.dataset.act==="ininv"){closeSheet();return openNew({file:f})}});
+    if(b.dataset.act==="ininv"){closeSheet();return openNew({file:f})}
+    if(b.dataset.act==="inplan"){closeSheet();return openPlanNew(f)}});
 }
 if(PROD&&"launchQueue" in window)launchQueue.setConsumer(async p=>{if(p.files?.length){try{takeIncoming(await p.files[0].getFile())}catch{}}});
 
@@ -1784,6 +2001,7 @@ function drawEditor(){
         ${field("Grund","reason",inv.reason,"text","",'autocomplete="off"')}
         ${field("IBAN des Empfängers","iban",inv.iban,"text","full",'autocomplete="off"')}
         ${field("Notiz","note",inv.note,"text","full")}
+        ${planSelect(inv)}
       </div></div>
       ${sideForm("pkv")}${sideForm("bh")}
       <div class="sec"><h3>Zahlung</h3><div class="grid2">
@@ -1856,6 +2074,12 @@ function readForm(){
     inv.payment={...(inv.payment||{}),date:pd,amount:numIn(v("pay_amount"))};
     if(!pd)delete inv.payment.at;else if(pd!==old)inv.payment.at=nowIso()} // v102: Zeitpunkt der Eintragung für die Reihenfolge
   inv.fee=numIn(v("fee"))||0;
+  if($("#planId")){const pv=v("planId")||null;if(pv!==(inv.planId??null)){inv.planId=pv;delete inv.planAuto}}
+}
+// v110: Rechnung einem Behandlungsplan zuordnen
+function planSelect(inv){
+  const l=S.plans.filter(p=>!p.done||p.id===inv.planId);if(!l.length)return "";
+  return `<label class="f full">Gehört zu Behandlungsplan<select id="planId"><option value="">keinem</option>${l.map(p=>`<option value="${esc(p.id)}" ${p.id===inv.planId?"selected":""}>${esc(planTitle(p))} (${esc(p.patient)})</option>`).join("")}</select></label>`;
 }
 function refreshCalc(){readForm();for(const k of ["pkv","bh"]){const el=$("#"+k+"_exp");if(el)el.textContent=eur(side(S.edit.inv,k).expected)}}
 async function editClick(e){
@@ -3101,7 +3325,7 @@ async function syncNow(){
       catch(e){if(e.code==="auth")throw e;S.settings.driveDataId=null;await ensureFolders()}}
     if(!S.settings.overwriteRemote)remote=remoteRaw;
     for(const [id,t] of Object.entries(remote?.deleted||{}))if(!S.deleted[id]||S.deleted[id]<t)S.deleted[id]=t;
-    const im=mergeList(S.inv,remote?.invoices,S.deleted),bm=mergeList(S.besch,remote?.bescheide,S.deleted);
+    const im=mergeList(S.inv,remote?.invoices,S.deleted),bm=mergeList(S.besch,remote?.bescheide,S.deleted),pm=mergeList(S.plans,remote?.plans,S.deleted);
     S.besch=[...bm.values()];reindex();
     // Eigene neue Belege hochladen (fremde aus der echten App werden nie verändert)
     for(const inv of im.values())if(inv.doc?.fileId&&!inv.doc.driveId){
@@ -3113,18 +3337,22 @@ async function syncNow(){
       const done=upB.get(b.file.fileId);
       if(done){Object.assign(b.file,done);b.updatedAt=nowIso();continue}
       if(await uploadRef(b.file,["Bescheide",...ym(b.date)],`${b.date}_${SN(b.k)}_Bescheid.pdf`)){upB.set(b.file.fileId,{driveId:b.file.driveId,url:b.file.url,name:b.file.name,own:true});b.updatedAt=nowIso()}}
+    // v110: Behandlungspläne hochladen und in den passenden Ordner legen
+    for(const p of pm.values()){
+      if(p.doc?.fileId&&!p.doc.driveId){if(await uploadRef(p.doc,planParts(p),planFileName(p))){p.doc.folder=planParts(p).join("/");p.updatedAt=nowIso()}}
+      else if(await placePlanDoc(p))p.updatedAt=nowIso()}
     if(S.trash?.length){for(const id of [...S.trash]){await trashOwn(id);S.trash=S.trash.filter(x=>x!==id)}await dbPut("meta",{key:"trash",items:S.trash})}
     if(remote?.settings&&(remote.settingsUpdatedAt||"")>(S.settings.updatedAt||"")){
       const keep=Object.fromEntries(LOCAL_KEYS.map(k=>[k,S.settings[k]]));S.settings={...DEFAULT_SETTINGS,...remote.settings,updatedAt:remote.settingsUpdatedAt,...keep}}
     // Lokal speichern
-    for(const [store,map,old] of [["invoices",im,S.inv],["bescheide",bm,S.besch]]){const ids=new Set(map.keys());
+    for(const [store,map,old] of [["invoices",im,S.inv],["bescheide",bm,S.besch],["plans",pm,S.plans]]){const ids=new Set(map.keys());
       for(const o of old)if(!ids.has(o.id))await dbDel(store,o.id);for(const v of map.values())await dbPut(store,v)}
-    S.inv=[...im.values()];S.besch=[...bm.values()];reindex();
+    S.inv=[...im.values()];S.besch=[...bm.values()];S.plans=[...pm.values()];reindex();
     await dbPut("meta",{key:"deleted",items:S.deleted});
     // Nach Drive schreiben
     const strip=x=>{const c=structuredClone(x);if(c.doc)delete c.doc.fileId;if(c.file)delete c.file.fileId;delete c.thumbFileId;return c};
     const shared=Object.fromEntries(Object.entries(S.settings).filter(([k])=>!LOCAL_KEYS.includes(k)&&k!=="updatedAt"));
-    const data={app:"pkv-beihilfe-v2",version:1,updatedAt:nowIso(),settings:shared,settingsUpdatedAt:S.settings.updatedAt||null,invoices:S.inv.map(strip),bescheide:S.besch.map(strip),deleted:S.deleted};
+    const data={app:"pkv-beihilfe-v2",version:1,updatedAt:nowIso(),settings:shared,settingsUpdatedAt:S.settings.updatedAt||null,invoices:S.inv.map(strip),bescheide:S.besch.map(strip),plans:S.plans.map(strip),deleted:S.deleted};
     // Schutzregel: nie unbemerkt viele Einträge aus Drive entfernen
     const lost=(rem,cur)=>{const ids=new Set(cur.map(y=>y.id));return (rem||[]).filter(x=>!ids.has(x.id)).length};
     const lostInv=lost(remoteRaw?.invoices,data.invoices),lostB=lost(remoteRaw?.bescheide,data.bescheide);
@@ -3251,7 +3479,7 @@ async function fixV101(){let n=0;
   render();
   try{
     const st=await dbGet("meta","settings");if(st){const {key,...rest}=st;S.settings={...DEFAULT_SETTINGS,...rest}}
-    S.inv=await dbAll("invoices");S.besch=await dbAll("bescheide");
+    S.inv=await dbAll("invoices");S.besch=await dbAll("bescheide");S.plans=await dbAll("plans");
     S.deleted=(await dbGet("meta","deleted"))?.items||{};S.trash=(await dbGet("meta","trash"))?.items||[];
   }catch(err){$("#list").innerHTML=`<div class="empty">Speicher nicht verfügbar. Bitte nicht im privaten Modus öffnen.</div>`;return}
   reindex();S.loaded=true;
