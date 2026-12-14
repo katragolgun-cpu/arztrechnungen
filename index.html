@@ -3436,6 +3436,7 @@ async function syncNow(){
     G.last=new Date();glog(`Abgleich ok (${S.inv.length} Rechnungen, ${S.besch.length} Bescheide)`);
   }catch(e){G.err=e.code==="auth"?"auth":e.code==="guard"?"guard":"fail";G.dirty=e.code!=="guard";glog("Abgleich fehlgeschlagen: "+(e?.message||e))}
   finally{G.busy=false;updateChip();render()}
+  if(!G.err&&!G.fix114){G.fix114=true;try{await fixV114()}catch(e){glog("Korrektur v114 fehlgeschlagen")}}
   if(G.dirty&&!G.err)scheduleSync();
 }
 /* Sicherung des Drive-Stands vor dem Überschreiben: höchstens einmal pro Stunde, bei Risiko immer. Die letzten 48 bleiben. */
@@ -3540,6 +3541,27 @@ async function fixV101(){let n=0;
     if(!b.items.some(it=>["r2026-014","r2026-016"].includes(it.invId)&&!it.direct))continue;
     const nb=structuredClone(b);for(const it of nb.items)if(["r2026-014","r2026-016"].includes(it.invId))it.direct="die Klinik";await saveBescheid(nb,true);n++}
   if(n){reindex();G.dirty=true;LS.set("gdirty","1")}}
+
+/* v114: Datenkorrektur nach Abgleich mit Sparkasse-Export (24.08.–14.12.2026) und allen Bescheiden 2026.
+   Läuft nur direkt nach einem erfolgreichen Abgleich mit Drive (nie auf veralteten Daten) und nur, solange der alte Stand vorliegt. */
+const FIX114=[
+  {id:"r2026-003",when:p=>p.date==="2026-11-12",pay:{},fee:null,text:"Abgleich Kontoauszug: keine Zahlung an PVS gefunden, Zahlungserinnerung am 14.12.2026 erhalten. Bezahlt-Vermerk aus der alten Liste entfernt."},
+  {id:"r2026-006",when:p=>p.date==="2026-11-12",pay:{},fee:null,text:"Abgleich Kontoauszug: keine Zahlung ab 24.08.2026 gefunden. Bezahlt-Vermerk aus der alten Liste entfernt."},
+  {id:"r2026-021",when:p=>p.date==="2026-11-12",pay:{date:"2026-08-25",amount:40.13},fee:0.97,text:"Zahlung laut Kontoauszug: 40,13 € am 25.08.2026 (0,97 € Mahngebühr)."},
+  {id:"mweu1w7bwy8uz",when:p=>!p.date,pay:{date:"2026-08-25",amount:52.83},fee:null,text:"Zahlung laut Kontoauszug: 52,83 € am 25.08.2026."},
+  {id:"mweu1w7nib0k9",when:p=>!p.date,pay:{date:"2026-09-01",amount:107.42},fee:0.97,text:"Zahlung laut Kontoauszug: 107,42 € am 01.09.2026 (0,97 € Mahngebühr)."},
+  {id:"mweu1w7ykh007",when:p=>Math.abs((+p.amount||0)-58.86)<0.005,pay:{date:"2026-10-20",amount:59.83},fee:0.97,text:"Zahlung laut Kontoauszug: 59,83 € am 20.10.2026 (0,97 € Mahngebühr)."}];
+async function fixV114(){let n=0;
+  for(const f of FIX114){const inv=S.inv.find(x=>x.id===f.id);if(!inv)continue;const p=inv.payment||{};if(!f.when(p))continue;
+    const c=structuredClone(inv);c.payment=Object.keys(f.pay).length?{...p,...f.pay}:{};if(f.fee!=null)c.fee=f.fee;
+    c.log=[...(c.log||[]),{date:today(),text:f.text,short:"Abgleich Konto"}];
+    await saveInvoice(c,true);n++}
+  // AXA-Direktzahlung an die Kliniken stand doppelt drin (beide 18.06.); echter Bescheid vom 03.07.2026
+  const dup=S.besch.filter(b=>b.k==="pkv"&&b.date==="2026-06-18"&&b.items.some(it=>it.invId==="r2026-014")&&b.items.some(it=>it.invId==="r2026-016"));
+  if(dup.length){const keep=dup.sort((a,b)=>(a.createdAt||a.id).localeCompare(b.createdAt||b.id))[0];
+    for(const b of dup.slice(1)){await dbDel("bescheide",b.id);S.deleted[b.id]=nowIso();S.besch=S.besch.filter(x=>x.id!==b.id);n++}
+    const nb=structuredClone(keep);nb.date="2026-07-03";await saveBescheid(nb,true);n++}
+  if(n){await dbPut("meta",{key:"deleted",items:S.deleted});reindex();glog("Korrektur v114: "+n+" Änderungen");scheduleSync()}}
 
 /* ================= Start ================= */
 (async()=>{
