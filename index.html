@@ -3455,6 +3455,7 @@ async function syncNow(){
   if(!G.err&&!G.fix115){G.fix115=true;try{await fixV115()}catch(e){glog("Korrektur v115 fehlgeschlagen")}}
   if(!G.err&&!G.fix116){G.fix116=true;try{await fixV116()}catch(e){glog("Korrektur v116 fehlgeschlagen")}}
   if(!G.err&&!G.fix117){G.fix117=true;try{await fixV117()}catch(e){glog("Korrektur v117 fehlgeschlagen")}}
+  if(!G.err&&!G.fix120){G.fix120=true;try{await fixV120()}catch(e){glog("Korrektur v120 fehlgeschlagen")}}
   if(G.dirty&&!G.err)scheduleSync();
 }
 /* Sicherung des Drive-Stands vor dem Überschreiben: höchstens einmal pro Stunde, bei Risiko immer. Die letzten 48 bleiben. */
@@ -3614,6 +3615,17 @@ async function fixV117(){let n=0;
   if(b&&!(b.log||[]).some(l=>l.text===T2)){const c=structuredClone(b);if(!c.payment?.date)c.payment={date:"2026-10-10",amount:28.43};
     c.log=[...(c.log||[]),{date:today(),text:T2,short:"Abgleich Konto"}];await saveInvoice(c,true);n++}
   if(n){reindex();glog("Korrektur v117: "+n+" als erledigt");scheduleSync()}}
+
+/* v120: Name der Abrechnungsstelle vereinheitlichen: „Pvs Rhein-ruhr“ (und Schreibvarianten ohne GmbH) -> „PVS Rhein-Ruhr GmbH“ (Wunsch Olgun, 14.12.2026).
+   Gilt für Arzt und Abrechnungsstelle in Rechnungen sowie Praxis in Behandlungsplänen. Läuft bei jedem Abgleich, ändert nur Treffer. */
+const PVS_OLD=/^\s*pvs\s+rhein[\s-]*ruhr\s*$/i,PVS_NEW="PVS Rhein-Ruhr GmbH";
+async function fixV120(){let n=0;
+  for(const inv of [...S.inv]){if(!PVS_OLD.test(inv.doctor||"")&&!PVS_OLD.test(inv.billing||""))continue;
+    const c=structuredClone(inv);if(PVS_OLD.test(c.doctor||""))c.doctor=PVS_NEW;if(PVS_OLD.test(c.billing||""))c.billing=PVS_NEW;
+    await saveInvoice(c,true);n++}
+  for(const pl of [...(S.plans||[])]){if(!PVS_OLD.test(pl.doctor||""))continue;
+    const c=structuredClone(pl);c.doctor=PVS_NEW;await savePlan(c,true);n++}
+  if(n){reindex();glog("Korrektur v120: "+n+" Einträge auf „PVS Rhein-Ruhr GmbH“");scheduleSync();render()}}
 
 /* ================= Start ================= */
 (async()=>{
