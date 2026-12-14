@@ -2126,7 +2126,7 @@ async function editClick(e){
     for(const k of ["pkv","bh"])for(const {b:bs} of itemsOf(inv.id,k)){const nb=structuredClone(bs);nb.items=nb.items.filter(it=>it.invId!==inv.id);if(nb.items.length)await saveBescheid(nb,true);else await deleteBescheid(nb)}
     await dbDel("invoices",inv.id);if(inv.doc?.fileId)await dbDel("files",inv.doc.fileId).catch(()=>{});
     S.deleted[inv.id]=nowIso();await dbPut("meta",{key:"deleted",items:S.deleted});
-    if(inv.doc?.own&&inv.doc.driveId&&!inv.doc.orig)await queueTrash([inv.doc.driveId]);
+    if(inv.doc?.own&&inv.doc.driveId&&!inv.doc.orig)await queueTrash([inv.doc.driveId]);if(inv.doc?.bhCopy)await queueTrash([inv.doc.bhCopy]);
     S.inv=S.inv.filter(x=>x.id!==inv.id);reindex();render();closeSheet();toast("Rechnung gelöscht");scheduleSync();
   }
 }
@@ -3287,11 +3287,23 @@ async function ensurePath(parts){
 }
 const cleanName=s=>String(s||"").replace(/[\\/:*?"<>|#%]+/g," ").replace(/\s+/g,"_").replace(/_+/g,"_").replace(/^_|_$/g,"").slice(0,60);
 const ym=d=>{d=d||today();const m=+d.slice(5,7)||1;return [d.slice(0,4),String(m).padStart(2,"0")+" "+MONTHS[m-1]]};
-// Wo die Rechnung in Drive liegen soll: solange AXA offen ist im Ordner zum Einreichen (dort wählt die AXA-App sie aus)
+// Wo die Rechnung in Drive liegen soll: solange AXA offen ist im Ordner zum Einreichen (dort wählt die AXA-App sie aus).
+// v118: Für die Beihilfe liegt parallel eine Kopie in „Zum Einreichen/Beihilfe“ (siehe syncBhCopies), das Original geht danach ins Archiv.
 function folderParts(inv){const c=calc(inv);
   if(c.pkv.state==="todo")return ["Zum Einreichen","AXA",cleanName(inv.patient||"Ohne Person")];
-  if(c.bh.state==="todo")return ["Zum Einreichen","Beihilfe"];
   return ["Rechnungen",...ym(inv.invoiceDate)];}
+// v118: Kopie für die Beihilfe anlegen, solange bei der Beihilfe noch eingereicht werden muss; danach Kopie in den Papierkorb
+async function syncBhCopies(list){let n=0;
+  for(const inv of list){const d=inv.doc;if(!d?.driveId||!(PROD||d.own))continue;
+    const want=calc(inv).bh.state==="todo";
+    if(want&&!d.bhCopy){
+      const target=await ensurePath(["Zum Einreichen","Beihilfe"]);
+      let name=d.name;if(!name){try{name=(await (await gfetch(`${API}/${d.driveId}?fields=name`)).json()).name}catch(e){if(e.code==="auth")throw e;continue}}
+      try{const c=await (await gfetch(`${API}/${d.driveId}/copy?fields=id`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,parents:[target]})})).json();
+        d.bhCopy=c.id;inv.updatedAt=nowIso();n++;glog("Kopie für Beihilfe: "+name)}
+      catch(e){if(e.code==="auth")throw e}}
+    else if(!want&&d.bhCopy){await trashOwn(d.bhCopy);delete d.bhCopy;inv.updatedAt=nowIso();n++}}
+  return n;}
 const folderKey=inv=>folderParts(inv).join("/");
 // Datei in den richtigen Ordner verschieben (Test: nur eigene Dateien)
 async function placeDoc(inv){
@@ -3398,6 +3410,7 @@ async function syncNow(){
     // v111: aus „Zum Einreichen“ gewählte Originale werden zur App-Datei (umbenennen + einsortieren, keine Kopie)
     for(const inv of im.values())if(inv.doc?.adopt&&await adoptPlace(inv.doc,folderParts(inv),`${inv.invoiceDate||today()}_${cleanName(inv.patient)}_${cleanName(title(inv))}_${r2(inv.amount).toFixed(2).replace(".",",")}`))inv.updatedAt=nowIso();
     for(const inv of im.values())if(await placeDoc(inv))inv.updatedAt=nowIso();
+    await syncBhCopies([...im.values()]);
     const upB=new Map();
     for(const b of bm.values())if(b.file?.adopt&&await adoptPlace(b.file,["Bescheide",...ym(b.date)],`${b.date}_${SN(b.k)}_Bescheid`))b.updatedAt=nowIso();
     for(const b of bm.values())if(b.file?.fileId&&!b.file.driveId){
