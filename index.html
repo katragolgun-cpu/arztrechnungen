@@ -3438,6 +3438,7 @@ async function syncNow(){
   finally{G.busy=false;updateChip();render()}
   if(!G.err&&!G.fix114){G.fix114=true;try{await fixV114()}catch(e){glog("Korrektur v114 fehlgeschlagen")}}
   if(!G.err&&!G.fix115){G.fix115=true;try{await fixV115()}catch(e){glog("Korrektur v115 fehlgeschlagen")}}
+  if(!G.err&&!G.fix116){G.fix116=true;try{await fixV116()}catch(e){glog("Korrektur v116 fehlgeschlagen")}}
   if(G.dirty&&!G.err)scheduleSync();
 }
 /* Sicherung des Drive-Stands vor dem Überschreiben: höchstens einmal pro Stunde, bei Risiko immer. Die letzten 48 bleiben. */
@@ -3576,6 +3577,14 @@ async function fixV115(){
   const c=structuredClone(inv);c.fee=0.97;if(!c.dueDate||c.dueDate<"2026-12-17")c.dueDate="2026-12-17";if(!c.iban)c.iban="DE11362400450786000000";
   c.log=[...(c.log||[]),{date:today(),text:T+(link?" Scan: "+link:""),short:"Zahlungserinnerung"}];
   await saveInvoice(c,true);reindex();glog("Korrektur v115: Zahlungserinnerung Ikra eingetragen");scheduleSync();
+}
+
+/* v116: BG Klinikum 43,01 € (r2026-006) war doch bezahlt – Überweisung am 07.07.2026 laut Sparkasse-Export 2026 (v114 hatte sie auf offen gesetzt). */
+async function fixV116(){
+  const inv=S.inv.find(x=>x.id==="r2026-006");if(!inv||inv.payment?.date)return;
+  const c=structuredClone(inv);c.payment={date:"2026-07-07",amount:43.01};
+  c.log=[...(c.log||[]),{date:today(),text:"Zahlung laut Kontoauszug: 43,01 € am 07.07.2026 an BG Klinikum Duisburg.",short:"Abgleich Konto"}];
+  await saveInvoice(c,true);reindex();glog("Korrektur v116: BG Klinikum bezahlt");scheduleSync();
 }
 
 /* ================= Start ================= */
