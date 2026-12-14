@@ -347,7 +347,7 @@ label.f{font-size:13px;color:var(--on-surface-variant)}
 .bnav button.zero[aria-current="true"]{color:var(--on-primary)}
 .bnav button>span:last-child{order:1}
 body{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
-/* Split-Button unten rechts: links Fotografieren, rechts Pfeil für das Menü */
+/* Split-Button unten rechts: links Rechnung aus Drive, rechts Pfeil für das Menü */
 .split{position:fixed;right:max(16px,calc(env(safe-area-inset-right,0px) + 16px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:7;display:flex;gap:2px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.18))}
 .split>button{height:56px;border:0;background:var(--primary);color:var(--on-primary);font:600 15px var(--f-ui);display:flex;align-items:center;transition:border-radius .5s var(--spring-fast),margin .5s var(--spring-fast)}
 .split .fab{position:static;transform:none;box-shadow:none;width:auto;gap:12px;padding:0 18px 0 16px;border-radius:28px 6px 6px 28px}
@@ -475,8 +475,8 @@ details.fold>*+*{margin-top:10px}
   <nav class="people" id="people" aria-label="Personen" hidden></nav>
   <section class="list" id="list" aria-live="polite"><div class="empty">Wird geladen …</div></section>
 </div>
-<div class="split" id="fabWrap"><button class="fab" id="btnAdd" type="button" aria-label="Rechnung fotografieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Fotografieren</button><button class="more" id="btnAddMore" type="button" aria-label="Weitere Wege zum Erfassen" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></div>
-<div class="addmenu" id="addMenu" role="menu" hidden><button type="button" role="menuitem" data-add="drive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5 12 16l2.5-2.5"/></svg>Rechnung aus Drive</button><button type="button" role="menuitem" data-add="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Datei oder PDF wählen</button><button type="button" role="menuitem" data-add="pkv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/></svg>Bescheid AXA</button><button type="button" role="menuitem" data-add="bh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/></svg>Bescheid Beihilfe</button><button type="button" role="menuitem" data-add="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M9 13h6M9 17h6M9 9h2"/></svg>Behandlungsplan</button></div>
+<div class="split" id="fabWrap"><button class="fab" id="btnAdd" type="button" aria-label="Neue Rechnung aus Drive wählen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5 12 16l2.5-2.5"/></svg>Rechnung</button><button class="more" id="btnAddMore" type="button" aria-label="Weitere Wege zum Erfassen" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></div>
+<div class="addmenu" id="addMenu" role="menu" hidden><button type="button" role="menuitem" data-add="cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Rechnung fotografieren</button><button type="button" role="menuitem" data-add="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Datei oder PDF wählen</button><button type="button" role="menuitem" data-add="pkv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/></svg>Bescheid AXA</button><button type="button" role="menuitem" data-add="bh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/></svg>Bescheid Beihilfe</button></div>
 <div class="selbar" id="selBar" hidden></div>
 <input type="file" id="pick" accept="image/*,application/pdf" hidden>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
@@ -1216,12 +1216,12 @@ document.addEventListener("click",e=>{
     openView(id,c.dataset.task||null);}
 });
 $("#pickCsv").addEventListener("change",e=>{const f=e.target.files?.[0];if(f)csvImport(f)});
-$("#btnAdd").addEventListener("click",async()=>{const r=await scanDocument("Rechnung scannen");if(r)openNew(r)});
+$("#btnAdd").addEventListener("click",()=>pickFromDrive()); // v111: Hauptweg = Rechnung aus „Zum Einreichen“
 function addMenu(open){const m=$("#addMenu"),b=$("#btnAddMore");m.hidden=!open;b.setAttribute("aria-expanded",String(open))}
 $("#btnAddMore").addEventListener("click",e=>{e.stopPropagation();addMenu($("#addMenu").hidden)});
 document.addEventListener("click",e=>{if(!$("#addMenu").hidden&&!e.target.closest("#addMenu,#btnAddMore"))addMenu(false)},true);
 $("#addMenu").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(!b)return;addMenu(false);const k=b.dataset.add;
-  if(k==="drive"){pickFromDrive();return}
+  if(k==="cam"){scanDocument("Rechnung scannen").then(r=>{if(r)openNew(r)});return}
   if(k==="file"){const p=$("#pick");p.value="";p.onchange=()=>{const f=p.files[0];if(f)openNew({file:f})};p.click();return}
   if(k==="plan"){scanDocument("Behandlungsplan scannen").then(r=>{if(r)openPlanNew(r.pdf||r.file)});return}
   startProof(k)});
