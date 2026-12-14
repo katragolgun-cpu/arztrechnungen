@@ -3439,6 +3439,7 @@ async function syncNow(){
   if(!G.err&&!G.fix114){G.fix114=true;try{await fixV114()}catch(e){glog("Korrektur v114 fehlgeschlagen")}}
   if(!G.err&&!G.fix115){G.fix115=true;try{await fixV115()}catch(e){glog("Korrektur v115 fehlgeschlagen")}}
   if(!G.err&&!G.fix116){G.fix116=true;try{await fixV116()}catch(e){glog("Korrektur v116 fehlgeschlagen")}}
+  if(!G.err&&!G.fix117){G.fix117=true;try{await fixV117()}catch(e){glog("Korrektur v117 fehlgeschlagen")}}
   if(G.dirty&&!G.err)scheduleSync();
 }
 /* Sicherung des Drive-Stands vor dem Überschreiben: höchstens einmal pro Stunde, bei Risiko immer. Die letzten 48 bleiben. */
@@ -3586,6 +3587,18 @@ async function fixV116(){
   c.log=[...(c.log||[]),{date:today(),text:"Zahlung laut Kontoauszug: 43,01 € am 07.07.2026 an BG Klinikum Duisburg.",short:"Abgleich Konto"}];
   await saveInvoice(c,true);reindex();glog("Korrektur v116: BG Klinikum bezahlt");scheduleSync();
 }
+
+/* v117: Zwei offene Fragen aus dem Kontoabgleich auf Olguns Wunsch als erledigt gesetzt (14.12.2026). */
+async function fixV117(){let n=0;
+  const T1="Laut Kontoauszug 56,31 € am 18.08.2026 überwiesen (10,00 € mehr als die Rechnung). Auf Wunsch als erledigt gesetzt.";
+  const a=S.inv.find(x=>x.id==="mweu1w71cy5pk");
+  if(a&&!(a.log||[]).some(l=>l.text===T1)){const c=structuredClone(a);c.payment={...(c.payment||{}),date:"2026-08-18",amount:56.31};c.fee=10;c.refundDue=false;
+    c.log=[...(c.log||[]),{date:today(),text:T1,short:"Abgleich Konto"}];await saveInvoice(c,true);n++}
+  const T2="Keine Überweisung auf dem Sparkassen-Konto gefunden (vermutlich vom anderen Konto bezahlt). Auf Wunsch als erledigt gesetzt.";
+  const b=S.inv.find(x=>x.id==="mweu1w89416t4");
+  if(b&&!(b.log||[]).some(l=>l.text===T2)){const c=structuredClone(b);if(!c.payment?.date)c.payment={date:"2026-10-10",amount:28.43};
+    c.log=[...(c.log||[]),{date:today(),text:T2,short:"Abgleich Konto"}];await saveInvoice(c,true);n++}
+  if(n){reindex();glog("Korrektur v117: "+n+" als erledigt");scheduleSync()}}
 
 /* ================= Start ================= */
 (async()=>{
