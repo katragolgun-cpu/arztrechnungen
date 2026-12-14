@@ -943,8 +943,11 @@ function kontoHtml(){
   else{const ps=r2(st-left);
     h+=`<div class="h-task"><span class="t"><b>${pay.length?`${eur(ps)} jetzt überweisen`:"Unterkonto reicht für keine fällige Rechnung"}</b><span>fällig in den nächsten ${wd} Tagen · danach bleiben ${eur(left)}${skip.length?` · <span style="color:var(--error)">${skip.length} weitere fällig (${eur(r2(skip.reduce((a,x)=>a+x.c.open,0)))}), dafür reicht es nicht</span>`:""}</span></span></div>`;
     h+=pay.map(({i,c})=>`<button type="button" class="h-task h-row" data-openpay="${esc(i.id)}">${ini(i.patient)}<span class="t"><b>${esc(title(i))}</b><span>${esc(i.patient)} · ${c.overdue?`<span style="color:var(--error)">überfällig seit ${dfmt(c.due)}</span>`:`fällig ${dfmt(c.due)}`}${c.step==="bezahlen"?"":" · Erstattung noch offen"}</span></span><b style="font-variant-numeric:tabular-nums;white-space:nowrap">${eur(c.open)}</b></button>`).join("")}
-  const allOpen=S.inv.map(calc).filter(c=>c.unpaid);
-  if(allOpen.length)h+=`<div class="h-task"><span class="t"><b>Insgesamt offen bei Ärzten: ${eur(r2(allOpen.reduce((a,c)=>a+c.open,0)))}</b><span>${allOpen.length} Rechnung${allOpen.length===1?"":"en"}, auch später fällige</span></span></div>`;
+  // v121: „Insgesamt offen bei Ärzten“ aufklappbar – alle offenen Rechnungen nach Fälligkeit (ohne Datum zuletzt)
+  const allOpen=S.inv.map(i=>({i,c:calc(i)})).filter(x=>x.c.unpaid).sort((a,b)=>(a.c.due||"9999").localeCompare(b.c.due||"9999"));
+  if(allOpen.length){const ao=!!S.allOpenShow;
+    h+=`<button type="button" class="h-task h-row" data-act="allopen" aria-expanded="${ao}"><span class="t"><b>Insgesamt offen bei Ärzten: ${eur(r2(allOpen.reduce((a,x)=>a+x.c.open,0)))}</b><span>${allOpen.length} Rechnung${allOpen.length===1?"":"en"}, auch später fällige</span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:rotate(${ao?-90:90}deg)"><path d="M9 6l6 6-6 6"/></svg></button>`;
+    if(ao)h+=allOpen.map(({i,c})=>`<button type="button" class="h-task h-row" data-openpay="${esc(i.id)}">${ini(i.patient)}<span class="t"><b>${esc(title(i))}</b><span>${esc(i.patient)} · ${c.overdue?`<span style="color:var(--error)">überfällig seit ${dfmt(c.due)}</span>`:c.due?`fällig ${dfmt(c.due)}`:"ohne Fälligkeit"}${c.step==="bezahlen"?"":" · Erstattung noch offen"}</span></span><b style="font-variant-numeric:tabular-nums;white-space:nowrap">${eur(c.open)}</b></button>`).join("")}
   h+=`</div>`;
   h+=`</section><section class="h-sec"><h2>Bewegungen</h2><div class="h-box">`;
   h+=mv.length?mv.map(m=>`<div class="h-task"><span class="t"><b>${esc(m.lab)}</b><span>${dfmt(m.date)} · ${esc(m.sub)}</span></span><b style="font-variant-numeric:tabular-nums;white-space:nowrap;color:${m.amt<0?"var(--error)":"var(--green)"}">${m.amt<0?"−":"+"}${eur(Math.abs(m.amt))}</b></div>`).join("")
@@ -1201,6 +1204,7 @@ document.addEventListener("click",e=>{
     if(act==="kontosave")return kontoSave();
     if(act==="csvpick"){$("#pickCsv").value="";return $("#pickCsv").click()}
     if(act==="kontoedit"){S.kontoEdit=true;return render()}
+    if(act==="allopen"){S.allOpenShow=!S.allOpenShow;return render()}
     if(act==="kontocancel"){S.kontoEdit=false;return render()}
     if(act==="syncforce"){if(a.dataset.confirm!=="1"){a.dataset.confirm="1";a.textContent="Wirklich? Nochmal tippen";return}G.force=true;G.err=null;G.guard=null;renderBanner();return syncNow()}
     if(act==="importstart")return openSettings("import");
