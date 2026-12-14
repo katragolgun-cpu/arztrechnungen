@@ -1237,8 +1237,11 @@ $("#btnSearch").addEventListener("click",()=>{if(S.searchOpen)closeSearch();else
 /* ================= Sheet-Hilfen ================= */
 function closeSheet(){if(S.edit?.urls)S.edit.urls.forEach(u=>URL.revokeObjectURL(u));S.edit=null;$("#sheetHost").innerHTML=""}
 function sheet(t,body,headBtns){
+  // v112: Ist schon ein Fenster offen, wird es ohne neue Einblend-Animation ersetzt (kein „Flackern“)
+  const again=!!$("#scrim");
   $("#sheetHost").innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(t)}">
    <div class="sheet-head"><h2>${esc(t)}</h2><div class="btnrow">${headBtns}</div></div>${body}</div></div>`;
+  if(again){$("#scrim").style.animation="none";$("#scrim .sheet").style.animation="none"}
   $("#scrim").addEventListener("click",e=>{if(e.target.id==="scrim"){S.guide=null;closeSheet();render()}});
 }
 function setStatus(msg,err){const s=$("#edStatus");if(s){s.textContent=msg||"";s.className="status"+(err?" err":"")}}
@@ -2051,11 +2054,15 @@ function suggestFrom(){
   readForm();refreshCalc();showDup();
   if(filled.length)setStatus(`Von früheren Rechnungen übernommen: ${filled.join(", ")}.`);
 }
-const normNo=s=>String(s||"").replace(/[\s\/\-.]/g,"").toLowerCase();
+const normNo=s=>String(s||"").replace(/[^0-9a-zäöü]/gi,"").toLowerCase();
+// v112: Nummer gilt als gleich, wenn eine in der anderen am Ende steckt (z. B. „…/PRIV“, „HKP-Nr.: 18260“)
+const sameNo=(a,b)=>{const A=normNo(a),B=normNo(b);if(A.length<3||B.length<3)return false;if(A===B)return true;
+  const [s,l]=A.length<B.length?[A,B]:[B,A];return s.length>=5&&/\d/.test(s)&&(l.endsWith(s)||l.startsWith(s))};
 function findDuplicate(inv){
-  const no=normNo(inv.invoiceNo),pay=payee(inv).trim().toLowerCase();
-  return S.inv.find(x=>x.id!==inv.id&&((no.length>=3&&normNo(x.invoiceNo)===no)||
-    (pay&&inv.invoiceDate&&inv.amount!==""&&payee(x).trim().toLowerCase()===pay&&x.invoiceDate===inv.invoiceDate&&r2(x.amount)===r2(inv.amount))));
+  const amt=inv.amount===""||inv.amount==null?null:r2(inv.amount);
+  return S.inv.find(x=>x.id!==inv.id&&(sameNo(x.invoiceNo,inv.invoiceNo)||
+    (amt!=null&&inv.invoiceDate&&x.invoiceDate===inv.invoiceDate&&r2(x.amount)===amt&&
+      (x.patient===inv.patient||sameDoctor(payee(x),payee(inv))||sameDoctor(x.doctor,inv.doctor)))));
 }
 function showDup(){
   const box=$("#dupBox");if(!box||!S.edit||S.edit.inv.id)return;
