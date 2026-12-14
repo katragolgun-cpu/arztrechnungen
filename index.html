@@ -3288,14 +3288,16 @@ async function ensurePath(parts){
 const cleanName=s=>String(s||"").replace(/[\\/:*?"<>|#%]+/g," ").replace(/\s+/g,"_").replace(/_+/g,"_").replace(/^_|_$/g,"").slice(0,60);
 const ym=d=>{d=d||today();const m=+d.slice(5,7)||1;return [d.slice(0,4),String(m).padStart(2,"0")+" "+MONTHS[m-1]]};
 // Wo die Rechnung in Drive liegen soll: solange AXA offen ist im Ordner zum Einreichen (dort wählt die AXA-App sie aus).
-// v118: Für die Beihilfe liegt parallel eine Kopie in „Zum Einreichen/Beihilfe“ (siehe syncBhCopies), das Original geht danach ins Archiv.
+// v119: Muss bei beiden eingereicht werden, liegt das Original bei AXA und eine Kopie im Beihilfe-Ordner (syncBhCopies).
+// Nur Beihilfe offen (AXA eingereicht oder nicht nötig): das Original selbst liegt im Beihilfe-Ordner. Nichts offen: Archiv.
 function folderParts(inv){const c=calc(inv);
   if(c.pkv.state==="todo")return ["Zum Einreichen","AXA",cleanName(inv.patient||"Ohne Person")];
+  if(c.bh.state==="todo")return ["Zum Einreichen","Beihilfe"];
   return ["Rechnungen",...ym(inv.invoiceDate)];}
-// v118: Kopie für die Beihilfe anlegen, solange bei der Beihilfe noch eingereicht werden muss; danach Kopie in den Papierkorb
+// v118/v119: Kopie für die Beihilfe nur, solange bei AXA UND Beihilfe eingereicht werden muss; sonst Kopie in den Papierkorb
 async function syncBhCopies(list){let n=0;
   for(const inv of list){const d=inv.doc;if(!d?.driveId||!(PROD||d.own))continue;
-    const want=calc(inv).bh.state==="todo";
+    const cc=calc(inv),want=cc.bh.state==="todo"&&cc.pkv.state==="todo";
     if(want&&!d.bhCopy){
       const target=await ensurePath(["Zum Einreichen","Beihilfe"]);
       let name=d.name;if(!name){try{name=(await (await gfetch(`${API}/${d.driveId}?fields=name`)).json()).name}catch(e){if(e.code==="auth")throw e;continue}}
