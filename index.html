@@ -2061,7 +2061,7 @@ function showDup(){
   const box=$("#dupBox");if(!box||!S.edit||S.edit.inv.id)return;
   const d=findDuplicate(S.edit.inv);S.edit.dup=d||null;
   box.innerHTML=d?`<div class="checkline" style="margin-top:10px">Diese Rechnung gibt es vermutlich schon: <b>${esc(title(d))}</b>, ${dfmt(d.invoiceDate)}, ${eur(d.amount)} (${esc(d.patient)}${d.invoiceNo?", Nr. "+esc(d.invoiceNo):""}).
-    <div class="btnrow" style="margin-top:8px"><button type="button" class="btn" data-act="dupopen">Vorhandene öffnen</button><button type="button" class="btn" data-act="dupsave">Trotzdem speichern</button></div></div>`:"";
+    <div class="btnrow" style="margin-top:8px"><button type="button" class="btn" data-act="dupopen">Vorhandene öffnen</button><button type="button" class="btn" data-act="dupsave">Trotzdem speichern</button></div>${S.edit.file?.driveSrc?`<div class="btnrow" style="margin-top:8px"><button type="button" class="btn primary" data-act="duptrash">Ist schon drin – Scan entfernen</button></div>`:""}</div>`:"";
 }
 function readForm(){
   const inv=S.edit.inv;const v=id=>$("#"+id)?.value??"";
@@ -2091,6 +2091,13 @@ async function editClick(e){
   if(act==="aisugf"){const a=S.edit.aiFill,s=a?.sug?.[+b.dataset.i];if(!s)return;readForm();S.edit.inv[s.f]=s.val;if(s.f==="patient"){const r=rateFor(s.val);S.edit.inv.pkv.rate=r.pkv;S.edit.inv.bh.rate=r.bh;S.edit.patientLocked=true}S.edit.conf=S.edit.conf||{};S.edit.conf[s.f]={lvl:"check",msg:"Vorschlag der KI übernommen."};
     a.sug=a.sug.filter(x=>x!==s);drawEditor();if(["doctor","billing"].includes(s.f))suggestFrom();if(s.f==="iban")checkKnownIban();return}
   if(act==="dupopen"){const id=S.edit.dup?.id;closeSheet();if(id)openView(id);return}
+  // v111: Scan aus „Zum Einreichen“ ist schon erfasst – Original in den Drive-Papierkorb (30 Tage wiederherstellbar)
+  if(act==="duptrash"){const src=S.edit.file?.driveSrc,id=S.edit.dup?.id;if(!src)return;b.disabled=true;
+    try{if(!tokenValid())throw Object.assign(new Error("auth"),{code:"auth"});
+      await gfetch(`${API}/${src.id}?fields=id`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:true})});
+      glog("Doppelter Scan in den Papierkorb: "+src.name);toast("Scan entfernt (im Drive-Papierkorb)");closeSheet();if(id)openView(id)}
+    catch(err){b.disabled=false;toast(err?.code==="auth"?"Bitte erst bei Google Drive anmelden":"Scan konnte nicht entfernt werden")}
+    return}
   if(act==="dupsave"){S.edit.dupOk=true;$("#dupBox").innerHTML="";return editClick({target:$("#btnSave")})}
   if(act==="save"){
     readForm();const inv=S.edit.inv;
