@@ -476,7 +476,7 @@ details.fold>*+*{margin-top:10px}
   <section class="list" id="list" aria-live="polite"><div class="empty">Wird geladen …</div></section>
 </div>
 <div class="split" id="fabWrap"><button class="fab" id="btnAdd" type="button" aria-label="Rechnung fotografieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Fotografieren</button><button class="more" id="btnAddMore" type="button" aria-label="Weitere Wege zum Erfassen" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></div>
-<div class="addmenu" id="addMenu" role="menu" hidden><button type="button" role="menuitem" data-add="drive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5 12 16l2.5-2.5"/></svg>Aus „Zum Einreichen“</button><button type="button" role="menuitem" data-add="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Datei oder PDF wählen</button><button type="button" role="menuitem" data-add="pkv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/></svg>Bescheid AXA</button><button type="button" role="menuitem" data-add="bh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/></svg>Bescheid Beihilfe</button><button type="button" role="menuitem" data-add="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M9 13h6M9 17h6M9 9h2"/></svg>Behandlungsplan</button></div>
+<div class="addmenu" id="addMenu" role="menu" hidden><button type="button" role="menuitem" data-add="drive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5 12 16l2.5-2.5"/></svg>Rechnung aus Drive</button><button type="button" role="menuitem" data-add="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Datei oder PDF wählen</button><button type="button" role="menuitem" data-add="pkv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/></svg>Bescheid AXA</button><button type="button" role="menuitem" data-add="bh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/></svg>Bescheid Beihilfe</button><button type="button" role="menuitem" data-add="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M9 13h6M9 17h6M9 9h2"/></svg>Behandlungsplan</button></div>
 <div class="selbar" id="selBar" hidden></div>
 <input type="file" id="pick" accept="image/*,application/pdf" hidden>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
@@ -3291,7 +3291,8 @@ async function placeDoc(inv){
     glog("Verschoben: "+meta.name+" -> "+key)}
   d.folder=key;d.name=meta.name;return true;
 }
-/* ================= v111: Datei aus „Zum Einreichen“ wählen (Google Picker) =================
+/* ================= v111: Neue Rechnung aus „Zum Einreichen“ wählen (Google Picker) =================
+   Nur für neue Rechnungen: die gewählte Datei öffnet direkt als neue Rechnung (Bescheide kommen weiter über Teilen).
    Mit dem Recht drive.file darf die App nur Dateien anfassen, die sie selbst angelegt hat oder die
    in der Google-Auswahl gewählt wurden. Gewählte Originale werden umbenannt und einsortiert – keine Kopie. */
 const PICKER_KEY="AIzaSyDTJzMn3gWFvfY7qPm65aAmgLzKA3P2zf0",PICKER_APP="592336920931";
@@ -3311,14 +3312,14 @@ async function pickFromDrive(){
   const view=new P.DocsView(P.ViewId.DOCS).setParent(folder).setIncludeFolders(true).setMimeTypes("application/pdf,image/jpeg,image/png").setMode(P.DocsViewMode.LIST);
   const all=new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true).setMimeTypes("application/pdf,image/jpeg,image/png").setMode(P.DocsViewMode.LIST).setLabel("Mein Drive");
   new P.PickerBuilder().addView(view).addView(all).setOAuthToken(G.token).setDeveloperKey(PICKER_KEY).setAppId(PICKER_APP).setLocale("de")
-    .setTitle("Datei aus „Zum Einreichen“ wählen").setCallback(async d=>{
+    .setTitle("Neue Rechnung aus „Zum Einreichen“ wählen").setCallback(async d=>{
       if(d[P.Response.ACTION]!==P.Action.PICKED)return;
       const doc=d[P.Response.DOCUMENTS]?.[0];if(!doc)return;
       const id=doc[P.Document.ID],name=doc[P.Document.NAME]||"Dokument",mime=doc[P.Document.MIME_TYPE]||"application/pdf";
       toast("Datei wird geladen …");
       try{const blob=await (await gfetch(`${API}/${id}?alt=media`)).blob();
         const f=new File([blob],name,{type:blob.type&&blob.type!=="application/octet-stream"?blob.type:mime});
-        f.driveSrc={id,name};glog("Aus Drive gewählt: "+name);takeIncoming(f)}
+        f.driveSrc={id,name};glog("Rechnung aus Drive gewählt: "+name);if(S.edit)closeSheet();openNew({file:f})}
       catch(e){if(e.code==="auth"){connectDrive();return}toast("Datei konnte nicht geladen werden")}
     }).build().setVisible(true);
 }
