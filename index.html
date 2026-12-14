@@ -476,7 +476,7 @@ details.fold>*+*{margin-top:10px}
   <section class="list" id="list" aria-live="polite"><div class="empty">Wird geladen …</div></section>
 </div>
 <div class="split" id="fabWrap"><button class="fab" id="btnAdd" type="button" aria-label="Rechnung fotografieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Fotografieren</button><button class="more" id="btnAddMore" type="button" aria-label="Weitere Wege zum Erfassen" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></div>
-<div class="addmenu" id="addMenu" role="menu" hidden><button type="button" role="menuitem" data-add="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Datei oder PDF wählen</button><button type="button" role="menuitem" data-add="pkv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/></svg>Bescheid AXA</button><button type="button" role="menuitem" data-add="bh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/></svg>Bescheid Beihilfe</button><button type="button" role="menuitem" data-add="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M9 13h6M9 17h6M9 9h2"/></svg>Behandlungsplan</button></div>
+<div class="addmenu" id="addMenu" role="menu" hidden><button type="button" role="menuitem" data-add="drive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5 12 16l2.5-2.5"/></svg>Aus „Zum Einreichen“</button><button type="button" role="menuitem" data-add="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Datei oder PDF wählen</button><button type="button" role="menuitem" data-add="pkv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/></svg>Bescheid AXA</button><button type="button" role="menuitem" data-add="bh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/></svg>Bescheid Beihilfe</button><button type="button" role="menuitem" data-add="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M9 13h6M9 17h6M9 9h2"/></svg>Behandlungsplan</button></div>
 <div class="selbar" id="selBar" hidden></div>
 <input type="file" id="pick" accept="image/*,application/pdf" hidden>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
@@ -1221,6 +1221,7 @@ function addMenu(open){const m=$("#addMenu"),b=$("#btnAddMore");m.hidden=!open;b
 $("#btnAddMore").addEventListener("click",e=>{e.stopPropagation();addMenu($("#addMenu").hidden)});
 document.addEventListener("click",e=>{if(!$("#addMenu").hidden&&!e.target.closest("#addMenu,#btnAddMore"))addMenu(false)},true);
 $("#addMenu").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(!b)return;addMenu(false);const k=b.dataset.add;
+  if(k==="drive"){pickFromDrive();return}
   if(k==="file"){const p=$("#pick");p.value="";p.onchange=()=>{const f=p.files[0];if(f)openNew({file:f})};p.click();return}
   if(k==="plan"){scanDocument("Behandlungsplan scannen").then(r=>{if(r)openPlanNew(r.pdf||r.file)});return}
   startProof(k)});
@@ -1262,7 +1263,7 @@ async function saveBescheid(b,quiet){
 }
 async function deleteBescheid(b){
   await dbDel("bescheide",b.id);S.deleted[b.id]=nowIso();await dbPut("meta",{key:"deleted",items:S.deleted});
-  if(b.file?.own&&b.file.driveId)await queueTrash([b.file.driveId]);
+  if(b.file?.own&&b.file.driveId&&!b.file.orig)await queueTrash([b.file.driveId]);
   S.besch=S.besch.filter(x=>x.id!==b.id);reindex();render();scheduleSync();
 }
 async function storeFile(blob,name){const id=uid();await dbPut("files",{id,blob,name,type:blob.type});return id}
@@ -1817,7 +1818,7 @@ async function planEditClick(e){
     if(p.amount===""||!p.doctor){setStatus("Bitte mindestens Praxis und Summe eintragen.",true);return}
     b.disabled=true;
     try{if(S.edit.file){const f=S.edit.file;const blob=f.type.startsWith("image/")?await shrink(f,2200,0.85):f;
-        p.doc={fileId:await storeFile(blob,planFileName(p)),own:true};S.edit.file=null}
+        p.doc=adoptSrc({fileId:await storeFile(blob,planFileName(p)),own:true},f);S.edit.file=null}
       if(!p.id)planLog(p,"Plan erfasst");
       await savePlan(p);toast("Plan gespeichert");const id=p.id;closeSheet();openPlan(id)}
     catch(err){setStatus("Speichern fehlgeschlagen: "+(err?.message||err),true);b.disabled=false}
@@ -1828,7 +1829,7 @@ async function planEditClick(e){
     for(const inv of planInvoices(p)){const c=structuredClone(inv);c.planId=null;delete c.planAuto;await saveInvoice(c,true)}
     await dbDel("plans",p.id);if(p.doc?.fileId)await dbDel("files",p.doc.fileId).catch(()=>{});
     S.deleted[p.id]=nowIso();await dbPut("meta",{key:"deleted",items:S.deleted});
-    if(p.doc?.own&&p.doc.driveId)await queueTrash([p.doc.driveId]);
+    if(p.doc?.own&&p.doc.driveId&&!p.doc.orig)await queueTrash([p.doc.driveId]);
     S.plans=S.plans.filter(x=>x.id!==p.id);closeSheet();render();toast("Plan gelöscht");scheduleSync();
   }
 }
@@ -2098,7 +2099,7 @@ async function editClick(e){
     if(!inv.id&&!S.edit.dupOk&&findDuplicate(inv)){showDup();$("#dupBox").scrollIntoView({block:"center"});setStatus("Bitte prüfen: möglicherweise doppelt.",true);return}
     b.disabled=true;
     try{
-      if(S.edit.file){const blob=await shrink(S.edit.file,2200,0.85);inv.doc={fileId:await storeFile(blob,fname(inv,blob)),own:true};S.edit.file=null;
+      if(S.edit.file){const blob=await shrink(S.edit.file,2200,0.85);inv.doc=adoptSrc({fileId:await storeFile(blob,fname(inv,blob)),own:true},S.edit.file);S.edit.file=null;
         if(S.edit.thumb0)inv.thumbFileId=await storeFile(await shrink(S.edit.thumb0,900,0.7),"vorschau.jpg")}
       await saveInvoice(inv);toast("Gespeichert");const id=inv.id;closeSheet();openView(id);
     }catch(err){setStatus("Speichern fehlgeschlagen: "+(err?.message||err),true);b.disabled=false}
@@ -2111,7 +2112,7 @@ async function editClick(e){
     for(const k of ["pkv","bh"])for(const {b:bs} of itemsOf(inv.id,k)){const nb=structuredClone(bs);nb.items=nb.items.filter(it=>it.invId!==inv.id);if(nb.items.length)await saveBescheid(nb,true);else await deleteBescheid(nb)}
     await dbDel("invoices",inv.id);if(inv.doc?.fileId)await dbDel("files",inv.doc.fileId).catch(()=>{});
     S.deleted[inv.id]=nowIso();await dbPut("meta",{key:"deleted",items:S.deleted});
-    if(inv.doc?.own&&inv.doc.driveId)await queueTrash([inv.doc.driveId]);
+    if(inv.doc?.own&&inv.doc.driveId&&!inv.doc.orig)await queueTrash([inv.doc.driveId]);
     S.inv=S.inv.filter(x=>x.id!==inv.id);reindex();render();closeSheet();toast("Rechnung gelöscht");scheduleSync();
   }
 }
@@ -2221,7 +2222,7 @@ async function autoInvoice(e){
   if(why.length){setStatus(`Bitte prüfen: ${why.join(", ")}. Der Rest ist ausgefüllt.`);return}
   setStatus("Alles eindeutig – wird angelegt …");
   try{
-    if(e.file){const blob=await shrink(e.file,2200,0.85);inv.doc={fileId:await storeFile(blob,fname(inv,blob)),own:true};e.file=null;
+    if(e.file){const blob=await shrink(e.file,2200,0.85);inv.doc=adoptSrc({fileId:await storeFile(blob,fname(inv,blob)),own:true},e.file);e.file=null;
       if(e.thumb0)inv.thumbFileId=await storeFile(await shrink(e.thumb0,900,0.7),"vorschau.jpg")}
     inv.log=[...(inv.log||[]),{date:today(),text:"Automatisch angelegt: Texterkennung und KI haben dasselbe gelesen."}];
     await saveInvoice(inv,true);render();scheduleSync();invoiceResult(inv.id);
@@ -2484,7 +2485,7 @@ async function applyProofCore(e){
   for(const r of sel)for(const {b} of itemsOf(r.id,k))if(b.manual){const nb=structuredClone(b);nb.items=nb.items.filter(it=>it.invId!==r.id);if(nb.items.length)await saveBescheid(nb,true);else{await dbDel("bescheide",nb.id);S.deleted[nb.id]=nowIso();S.besch=S.besch.filter(x=>x.id!==nb.id)}}
   // v106: Nachtrag zu altem Bescheid gilt nur dann als „Geld da“, wenn das Geld des Bescheids davor wirklich schon da ist
   const onlyOld=sel.every(r=>r.already)&&sel.every(r=>{const l=itemsOf(r.id,k),last=l[l.length-1];return !last||!!last.b.moneyIn||r2(+last.it.refund||0)<=0.004});
-  const b={k,date:e.date,appId:e.appId||null,total:e.total,payout:e.payout,correction:!!e.correction,manual:false,file:{fileId,own:true},
+  const b={k,date:e.date,appId:e.appId||null,total:e.total,payout:e.payout,correction:!!e.correction,manual:false,file:adoptSrc({fileId,own:true},e.file),
     items:sel.map(r=>{const inv=S.inv.find(x=>x.id===r.id);const it={invId:r.id,refund:r2(r.amount)};if(r.payee)it.direct=r.payee;if(r.eligible!=null&&r.eligible<r2(inv.amount)-0.004){it.eligible=r.eligible;if(r.note)it.note=r.note}if(r.ai?.rec)it.aiRec=r.ai.rec;return it}),
     moneyIn:onlyOld||sel.every(r=>r2(r.amount)<=0)?e.date:null};
   await saveBescheid(b,true);
@@ -3290,6 +3291,54 @@ async function placeDoc(inv){
     glog("Verschoben: "+meta.name+" -> "+key)}
   d.folder=key;d.name=meta.name;return true;
 }
+/* ================= v111: Datei aus „Zum Einreichen“ wählen (Google Picker) =================
+   Mit dem Recht drive.file darf die App nur Dateien anfassen, die sie selbst angelegt hat oder die
+   in der Google-Auswahl gewählt wurden. Gewählte Originale werden umbenannt und einsortiert – keine Kopie. */
+const PICKER_KEY="AIzaSyDTJzMn3gWFvfY7qPm65aAmgLzKA3P2zf0",PICKER_APP="592336920931";
+let pickerLoad=null;
+function loadPicker(){
+  if(window.google?.picker)return Promise.resolve();
+  return pickerLoad||(pickerLoad=new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://apis.google.com/js/api.js";
+    s.onload=()=>gapi.load("picker",{callback:ok,onerror:()=>no(new Error("picker"))});s.onerror=()=>{pickerLoad=null;no(new Error("load"))};document.head.appendChild(s)}));
+}
+async function pickFromDrive(){
+  if(!navigator.onLine){toast("Keine Internetverbindung");return}
+  if(!S.settings.driveLinked||!tokenValid()){toast("Bitte zuerst bei Google Drive anmelden");connectDrive();return}
+  let folder=null;
+  try{await ensureFolders();folder=await ensurePath(["Zum Einreichen"]);await loadPicker()}
+  catch(e){if(e.code==="auth"){connectDrive();return}toast("Google-Auswahl konnte nicht geladen werden");return}
+  const P=google.picker;
+  const view=new P.DocsView(P.ViewId.DOCS).setParent(folder).setIncludeFolders(true).setMimeTypes("application/pdf,image/jpeg,image/png").setMode(P.DocsViewMode.LIST);
+  const all=new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true).setMimeTypes("application/pdf,image/jpeg,image/png").setMode(P.DocsViewMode.LIST).setLabel("Mein Drive");
+  new P.PickerBuilder().addView(view).addView(all).setOAuthToken(G.token).setDeveloperKey(PICKER_KEY).setAppId(PICKER_APP).setLocale("de")
+    .setTitle("Datei aus „Zum Einreichen“ wählen").setCallback(async d=>{
+      if(d[P.Response.ACTION]!==P.Action.PICKED)return;
+      const doc=d[P.Response.DOCUMENTS]?.[0];if(!doc)return;
+      const id=doc[P.Document.ID],name=doc[P.Document.NAME]||"Dokument",mime=doc[P.Document.MIME_TYPE]||"application/pdf";
+      toast("Datei wird geladen …");
+      try{const blob=await (await gfetch(`${API}/${id}?alt=media`)).blob();
+        const f=new File([blob],name,{type:blob.type&&blob.type!=="application/octet-stream"?blob.type:mime});
+        f.driveSrc={id,name};glog("Aus Drive gewählt: "+name);takeIncoming(f)}
+      catch(e){if(e.code==="auth"){connectDrive();return}toast("Datei konnte nicht geladen werden")}
+    }).build().setVisible(true);
+}
+// Merkt am Beleg, dass das Original aus Drive übernommen wird (statt Kopie hochladen).
+// orig: beim Löschen oder „Rückgängig“ kommt das Original nicht in den Papierkorb
+function adoptSrc(ref,file){
+  const s=file?.driveSrc;if(!s)return ref;
+  const ext=(/\.(pdf|jpe?g|png)$/i.exec(s.name)?.[0]||(file.type==="application/pdf"?".pdf":".jpg")).toLowerCase();
+  return {...ref,driveId:s.id,url:`https://drive.google.com/file/d/${s.id}/view`,name:s.name,own:true,orig:true,adopt:ext};
+}
+// Original umbenennen und in den Zielordner legen; danach gilt es als normale App-Datei
+async function adoptPlace(ref,parts,base){
+  const name=base+(typeof ref.adopt==="string"?ref.adopt:".pdf"),target=await ensurePath(parts),key=parts.join("/");
+  let meta;try{meta=await (await gfetch(`${API}/${ref.driveId}?fields=parents,name`)).json()}
+  catch(e){if(e.code==="auth")throw e;glog("Übernahme nicht möglich: "+(ref.name||ref.driveId));delete ref.adopt;return true}
+  const parents=meta.parents||[],move=parents.includes(target)?"":`&addParents=${target}&removeParents=${parents.join(",")}`;
+  await gfetch(`${API}/${ref.driveId}?fields=id${move}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({name})});
+  glog("Übernommen: "+meta.name+" -> "+key+"/"+name);
+  ref.name=name;ref.folder=key;delete ref.adopt;return true;
+}
 function scheduleSync(){if(!S.settings.driveLinked)return;G.dirty=true;updateChip();clearTimeout(G.timer);G.timer=setTimeout(syncNow,1500)}
 // Zusammenführen nach Änderungszeit; Löschungen gewinnen, wenn sie neuer sind
 function mergeList(local,remote,deleted){
@@ -3331,15 +3380,19 @@ async function syncNow(){
     for(const inv of im.values())if(inv.doc?.fileId&&!inv.doc.driveId){
       if(await uploadRef(inv.doc,folderParts(inv),`${inv.invoiceDate||today()}_${cleanName(inv.patient)}_${cleanName(title(inv))}_${r2(inv.amount).toFixed(2).replace(".",",")}.pdf`)){inv.doc.folder=folderKey(inv);inv.updatedAt=nowIso()}}
     reindex();
+    // v111: aus „Zum Einreichen“ gewählte Originale werden zur App-Datei (umbenennen + einsortieren, keine Kopie)
+    for(const inv of im.values())if(inv.doc?.adopt&&await adoptPlace(inv.doc,folderParts(inv),`${inv.invoiceDate||today()}_${cleanName(inv.patient)}_${cleanName(title(inv))}_${r2(inv.amount).toFixed(2).replace(".",",")}`))inv.updatedAt=nowIso();
     for(const inv of im.values())if(await placeDoc(inv))inv.updatedAt=nowIso();
     const upB=new Map();
+    for(const b of bm.values())if(b.file?.adopt&&await adoptPlace(b.file,["Bescheide",...ym(b.date)],`${b.date}_${SN(b.k)}_Bescheid`))b.updatedAt=nowIso();
     for(const b of bm.values())if(b.file?.fileId&&!b.file.driveId){
       const done=upB.get(b.file.fileId);
       if(done){Object.assign(b.file,done);b.updatedAt=nowIso();continue}
       if(await uploadRef(b.file,["Bescheide",...ym(b.date)],`${b.date}_${SN(b.k)}_Bescheid.pdf`)){upB.set(b.file.fileId,{driveId:b.file.driveId,url:b.file.url,name:b.file.name,own:true});b.updatedAt=nowIso()}}
     // v110: Behandlungspläne hochladen und in den passenden Ordner legen
     for(const p of pm.values()){
-      if(p.doc?.fileId&&!p.doc.driveId){if(await uploadRef(p.doc,planParts(p),planFileName(p))){p.doc.folder=planParts(p).join("/");p.updatedAt=nowIso()}}
+      if(p.doc?.adopt){if(await adoptPlace(p.doc,planParts(p),planFileName(p).replace(/\.pdf$/,"")))p.updatedAt=nowIso()}
+      else if(p.doc?.fileId&&!p.doc.driveId){if(await uploadRef(p.doc,planParts(p),planFileName(p))){p.doc.folder=planParts(p).join("/");p.updatedAt=nowIso()}}
       else if(await placePlanDoc(p))p.updatedAt=nowIso()}
     if(S.trash?.length){for(const id of [...S.trash]){await trashOwn(id);S.trash=S.trash.filter(x=>x!==id)}await dbPut("meta",{key:"trash",items:S.trash})}
     if(remote?.settings&&(remote.settingsUpdatedAt||"")>(S.settings.updatedAt||"")){
@@ -3441,7 +3494,7 @@ async function fixV106(){
   const first=S.besch.find(b=>b.id==="mx7639xhgze5w"&&b.k==="pkv"&&b.date==="2026-12-02"&&!b.moneyIn);
   if(!dup||!first)return;
   await dbDel("bescheide",dup.id);S.deleted[dup.id]=nowIso();await dbPut("meta",{key:"deleted",items:S.deleted});
-  if(dup.file?.own&&dup.file.driveId&&dup.file.driveId!==first.file?.driveId)await queueTrash([dup.file.driveId]);
+  if(dup.file?.own&&dup.file.driveId&&!dup.file.orig&&dup.file.driveId!==first.file?.driveId)await queueTrash([dup.file.driveId]);
   S.besch=S.besch.filter(x=>x.id!==dup.id);
   const nb=structuredClone(first);let ch=false;
   for(const it of nb.items){
