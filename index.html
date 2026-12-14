@@ -3437,6 +3437,7 @@ async function syncNow(){
   }catch(e){G.err=e.code==="auth"?"auth":e.code==="guard"?"guard":"fail";G.dirty=e.code!=="guard";glog("Abgleich fehlgeschlagen: "+(e?.message||e))}
   finally{G.busy=false;updateChip();render()}
   if(!G.err&&!G.fix114){G.fix114=true;try{await fixV114()}catch(e){glog("Korrektur v114 fehlgeschlagen")}}
+  if(!G.err&&!G.fix115){G.fix115=true;try{await fixV115()}catch(e){glog("Korrektur v115 fehlgeschlagen")}}
   if(G.dirty&&!G.err)scheduleSync();
 }
 /* Sicherung des Drive-Stands vor dem Überschreiben: höchstens einmal pro Stunde, bei Risiko immer. Die letzten 48 bleiben. */
@@ -3562,6 +3563,20 @@ async function fixV114(){let n=0;
     for(const b of dup.slice(1)){await dbDel("bescheide",b.id);S.deleted[b.id]=nowIso();S.besch=S.besch.filter(x=>x.id!==b.id);n++}
     const nb=structuredClone(keep);nb.date="2026-07-03";await saveBescheid(nb,true);n++}
   if(n){await dbPut("meta",{key:"deleted",items:S.deleted});reindex();glog("Korrektur v114: "+n+" Änderungen");scheduleSync()}}
+
+/* v115: Zahlungserinnerung PVS vom 10.12.2026 zu Ikras Rechnung 001036/010585 (Scan wurde als „doppelt“ in den Papierkorb gelegt).
+   Einmalig nach erfolgreichem Abgleich: Auslagen 0,97 €, Frist 17.12.2026, IBAN aus der Erinnerung, Scan aus dem Papierkorb holen. */
+async function fixV115(){
+  const inv=S.inv.find(x=>x.id==="r2026-003");if(!inv)return;
+  const T="Zahlungserinnerung vom 10.12.2026 erhalten: offen 99,52 € (98,55 € + 0,97 € Auslagen), zahlbar bis 17.12.2026, Verwendungszweck X1036F10585V.";
+  if((inv.log||[]).some(l=>String(l.text||"").startsWith("Zahlungserinnerung vom 10.12.2026")))return;
+  const SCAN="1rLd2wUshqJWigbIonajAQlsmr1lZcbKJ";let link="";
+  try{await gfetch(`${API}/${SCAN}?fields=id`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({trashed:false,name:"2026-12-10_Ikra_PVS_Zahlungserinnerung_99,52.pdf"})});
+    link=`https://drive.google.com/file/d/${SCAN}/view`}catch(e){if(e.code==="auth")throw e}
+  const c=structuredClone(inv);c.fee=0.97;if(!c.dueDate||c.dueDate<"2026-12-17")c.dueDate="2026-12-17";if(!c.iban)c.iban="DE11362400450786000000";
+  c.log=[...(c.log||[]),{date:today(),text:T+(link?" Scan: "+link:""),short:"Zahlungserinnerung"}];
+  await saveInvoice(c,true);reindex();glog("Korrektur v115: Zahlungserinnerung Ikra eingetragen");scheduleSync();
+}
 
 /* ================= Start ================= */
 (async()=>{
