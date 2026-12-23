@@ -476,7 +476,7 @@ details.fold>*+*{margin-top:10px}
   <section class="list" id="list" aria-live="polite"><div class="empty">Wird geladen …</div></section>
 </div>
 <div class="split" id="fabWrap"><button class="fab" id="btnAdd" type="button" aria-label="Neue Rechnung aus Drive wählen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5 12 16l2.5-2.5"/></svg>Rechnung</button><button class="more" id="btnAddMore" type="button" aria-label="Weitere Wege zum Erfassen" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></div>
-<div class="addmenu" id="addMenu" role="menu" hidden><button type="button" role="menuitem" data-add="cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Rechnung fotografieren</button><button type="button" role="menuitem" data-add="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Datei oder PDF wählen</button><button type="button" role="menuitem" data-add="pkv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/></svg>Bescheid AXA</button><button type="button" role="menuitem" data-add="bh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/></svg>Bescheid Beihilfe</button></div>
+<div class="addmenu" id="addMenu" role="menu" hidden><button type="button" role="menuitem" data-add="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>In Drive scannen</button><button type="button" role="menuitem" data-add="cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Rechnung fotografieren</button><button type="button" role="menuitem" data-add="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Datei oder PDF wählen</button><button type="button" role="menuitem" data-add="pkv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/></svg>Bescheid AXA</button><button type="button" role="menuitem" data-add="bh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/></svg>Bescheid Beihilfe</button></div>
 <div class="selbar" id="selBar" hidden></div>
 <input type="file" id="pick" accept="image/*,application/pdf" hidden>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
@@ -1225,6 +1225,8 @@ function addMenu(open){const m=$("#addMenu"),b=$("#btnAddMore");m.hidden=!open;b
 $("#btnAddMore").addEventListener("click",e=>{e.stopPropagation();addMenu($("#addMenu").hidden)});
 document.addEventListener("click",e=>{if(!$("#addMenu").hidden&&!e.target.closest("#addMenu,#btnAddMore"))addMenu(false)},true);
 $("#addMenu").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(!b)return;addMenu(false);const k=b.dataset.add;
+  if(k==="scan")return openScanFolder();
+  if(!googleReady())return;
   if(k==="cam"){scanDocument("Rechnung scannen").then(r=>{if(r)openNew(r)});return}
   if(k==="file"){const p=$("#pick");p.value="";p.onchange=()=>{const f=p.files[0];if(f)openNew({file:f})};p.click();return}
   if(k==="plan"){scanDocument("Behandlungsplan scannen").then(r=>{if(r)openPlanNew(r.pdf||r.file)});return}
@@ -1659,7 +1661,7 @@ async function viewClick(e){
     case "subsave":{const f=S.edit.subFile;if(!f)return;const u=URL.createObjectURL(f);const a=document.createElement("a");a.href=u;a.download=/\.pdf$/i.test(f.name)?f.name:f.name+".pdf";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);
       S.edit.subSaved=true;toast("PDF gespeichert. Jetzt die AXA-App öffnen.");return again()}
     case "subshare":{const f=S.edit.subFile;if(!f)return;if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:f.name})}catch{}}else toast("Teilen wird hier nicht unterstützt");return}
-    case "proofcap":{const id=inv.id;closeSheet();const r=await scanDocument(`Bescheid ${SN(k)} scannen`);if(r)openProof(r,{k,id});else openView(id);return}
+    case "proofcap":{if(!googleReady())return;const id=inv.id;closeSheet();const r=await scanDocument(`Bescheid ${SN(k)} scannen`);if(r)openProof(r,{k,id});else openView(id);return}
     case "bmoney":await moneyIn(b.dataset.bid);return again();
     case "ask":S.edit.ask=k;S.edit.moreOpen=false;again();$(".nextstep")?.scrollIntoView({block:"center"});return;
     case "askno":S.edit.ask=null;return again();
@@ -1795,7 +1797,7 @@ async function openPlanNew(file,known){
   setStatus("Plan wird gelesen …");
   try{const t=known||await readText({file});if(S.edit?.plan!==p)return;parsePlan(t,p);drawPlanEditor();
     setStatus(p.amount!==""?"Bitte die erkannten Angaben prüfen.":"Summe nicht erkannt. Bitte eintragen.",p.amount==="")}
-  catch{setStatus("Text nicht lesbar. Bitte von Hand eintragen.",true)}
+  catch{if(S.edit?.plan===p)setStatus(READ_FAIL,true)}
 }
 function drawPlanEditor(){
   const {plan:p,file}=S.edit;const isNew=!p.id;
@@ -1927,20 +1929,26 @@ function plansLaeuftHtml(){
 }
 
 /* ================= Dateien von außen: Teilen-Menü und „Öffnen mit“ ================= */
-async function takeShared(){
+async function stashShared(f){
+  try{const c=await caches.open("share-inbox");await c.put(new URL("shared-file",location.origin+location.pathname).href,
+    new Response(f,{headers:{"content-type":f.type||"application/octet-stream","x-name":encodeURIComponent(f.name||"Dokument")}}));return true}catch{return false}
+}
+async function takeShared(again){
   history.replaceState(null,"",location.pathname);
   try{const c=await caches.open("share-inbox");const key=new URL("shared-file",location.origin+location.pathname).href;
     const r=await c.match(key);if(!r)return;const b=await r.blob();await c.delete(key);
-    takeIncoming(new File([b],decodeURIComponent(r.headers.get("x-name")||"Dokument"),{type:b.type||r.headers.get("content-type")||""}))}catch{toast("Die geteilte Datei konnte nicht gelesen werden.")}
+    takeIncoming(new File([b],decodeURIComponent(r.headers.get("x-name")||"Dokument"),{type:b.type||r.headers.get("content-type")||""}),again)}catch{toast("Die geteilte Datei konnte nicht gelesen werden.")}
 }
 // Bescheid oder Rechnung? Erst am Namen, sonst am Inhalt erkennen
 const BESCHEID_RE=/beihilfebescheid|beihilfenummer|festgesetzte\s+beihilfe|leistungsabrechnung|erstattungsbetrag|auszahlungsbetrag|bemessungssatz/i;
-async function takeIncoming(f){
+async function takeIncoming(f,again){
   while(!S.loaded)await new Promise(r=>setTimeout(r,100));
   if(S.edit)closeSheet();
-  if(/^Bescheid_|leistungsabrechnung|bescheid/i.test(f.name))return openProof({file:f});
   toast("Dokument wird gelesen …");
-  let text="";try{text=await readText({file:f})}catch{}
+  let text="";try{text=await readText({file:f})}
+  catch(e){ // v122: Google-Anmeldung abgelaufen: Datei merken, neu anmelden, danach hier weitermachen
+    if(e.code==="auth"&&!again&&navigator.onLine&&S.settings.driveLinked&&await stashShared(f)){toast("Neu bei Google anmelden …");LS.set("sharewait","1");connectDrive();return}}
+  if(/^Bescheid_|leistungsabrechnung|bescheid/i.test(f.name))return openProof({file:f});
   if(text&&BESCHEID_RE.test(text))return openProof({file:f});
   if(text&&isPlanText(text))return openPlanNew(f,text); // v110: Behandlungsplan
   if(text&&text.replace(/\s/g,"").length>80)return openNew({file:f});
@@ -1968,7 +1976,10 @@ async function openNew(input){
   const pic=input.images?.[0]||(file.type.startsWith("image/")?file:null);
   if(pic){const u=URL.createObjectURL(pic);S.edit.urls.push(u);S.edit.preview=u;S.edit.thumb0=pic}
   drawEditor();ocr(input);
+  if(!pic){const e=S.edit,b=await firstPage(file).catch(()=>null);
+    if(b&&S.edit===e){const u=URL.createObjectURL(b);e.urls.push(u);e.preview=u;const bx=$("#prevBox");if(bx)bx.innerHTML=prevImg(u)}}
 }
+const prevImg=u=>`<img class="thumb" src="${u}" alt="Rechnung, erste Seite" data-act="bigprev" style="cursor:zoom-in">`;
 function openEditor(inv){S.edit={mode:"edit",inv,file:null,urls:[]};drawEditor()}
 const known=f=>[...new Set(S.inv.map(i=>i[f]).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join("");
 function sideForm(k){
@@ -1989,7 +2000,7 @@ function drawEditor(){
     <div id="edStatus" class="status" style="margin-top:10px"></div>
     <div id="dupBox"></div><div id="confBox"></div><div id="aiBox"></div>
     <div class="sec">
-      ${preview?`<img class="thumb" src="${preview}" alt="Rechnungsfoto">`:""}
+      <div id="prevBox">${preview?prevImg(preview):""}</div>
       <div class="grid2">
         <label class="f">Person<select id="patient">${opts}</select></label>
         ${field("Betrag (€)","amount",inv.amount===""||inv.amount==null?"":r2(inv.amount).toFixed(2),"number")}
@@ -2098,6 +2109,7 @@ async function editClick(e){
   const b=e.target.closest("[data-act]");if(!b)return;const act=b.dataset.act;
   if(act==="cancel"){const id=S.edit.inv.id;closeSheet();if(id)openView(id);return}
   if(act==="confok"){const x=S.edit.conf?.[b.dataset.f];if(x)x.done=true;return drawConf()}
+  if(act==="bigprev"){b.style.maxHeight=b.style.maxHeight?"":"none";return}
   if(act==="aifill")return aiFillInvoice();
   if(act==="aisugf"){const a=S.edit.aiFill,s=a?.sug?.[+b.dataset.i];if(!s)return;readForm();S.edit.inv[s.f]=s.val;if(s.f==="patient"){const r=rateFor(s.val);S.edit.inv.pkv.rate=r.pkv;S.edit.inv.bh.rate=r.bh;S.edit.patientLocked=true}S.edit.conf=S.edit.conf||{};S.edit.conf[s.f]={lvl:"check",msg:"Vorschlag der KI übernommen."};
     a.sug=a.sug.filter(x=>x!==s);drawEditor();if(["doctor","billing"].includes(s.f))suggestFrom();if(s.f==="iban")checkKnownIban();return}
@@ -2134,14 +2146,19 @@ async function editClick(e){
     S.inv=S.inv.filter(x=>x.id!==inv.id);reindex();render();closeSheet();toast("Rechnung gelöscht");scheduleSync();
   }
 }
+// „… im Auftrag von Dr. X Fachärztin für …“: nur der Name
+function orderedBy(text){
+  const m=(text||"").match(/(?:im\s+auftrag\s+von|behandelnde[rn]?\s+(?:arzt|ärztin)\s*:?)\s*([^\n,]{4,90})/i);
+  return m?m[1].replace(/\s+(?:fach(?:zahn)?(?:arzt|ärztin|ärzte)|zahn(?:arzt|ärztin)|praxis)\b.*$/i,"").trim().replace(/[:]+$|(?<!\b(?:Dr|med|dent))\.+$/,""):"";
+}
 /* ---- Texterkennung beim Erfassen ---- */
 async function ocr(input){
-  setStatus("Texterkennung startet … (beim ersten Mal etwas länger)");
+  const E=S.edit;
+  setStatus("Text wird gelesen …");
   const qr=await readInvoiceQr(input).catch(()=>null);
-  const isPdfText=!input.images&&(input.pdf||input.file)&&!(input.pdf||input.file).type?.startsWith("image/");
   try{
-    S.ocrCap=[];let text;try{text=await readText(input)}finally{if(S.edit)S.edit.cap=S.ocrCap;S.ocrCap=null}
-    if(!S.edit||S.edit.mode!=="edit")return;
+    const text=await readText(input),pdfOwn=input.src==="pdf";
+    if(S.edit!==E||E.mode!=="edit")return;
     readForm();const names=[...new Set([...S.inv.map(i=>i.doctor),...S.inv.map(i=>i.billing)].filter(Boolean))];
     const got=parseInvoiceText(text||"",S.settings.people.map(p=>p.name),names);S.edit.ocrText=text||"";S.edit.ocrPatient=!!got.patient;
     const inv=S.edit.inv;const filled=[];
@@ -2154,19 +2171,18 @@ async function ocr(input){
     // Briefkopf: Abrechnungsstelle oder Arzt? Bei Abrechnungsstellen den behandelnden Arzt aus dem Text suchen
     // Gleiche IBAN wie bei einer früheren Rechnung: Arzt und Abrechnungsstelle von dort (sicherer als der gelesene Briefkopf)
     const ibPrev=(got.iban||qr?.iban)&&S.inv.filter(x=>x.iban&&x.iban===(qr?.iban||got.iban)).sort((a,b)=>(b.invoiceDate||"").localeCompare(a.invoiceDate||""))[0];
-    if(ibPrev&&!inv.doctor&&!inv.billing){inv.doctor=ibPrev.doctor||"";inv.billing=ibPrev.billing||"";filled.push(ibPrev.billing?"Abrechnungsstelle (über IBAN)":"Arzt (über IBAN)")}
+    if(ibPrev&&!inv.doctor&&!inv.billing){inv.doctor=ibPrev.billing?(orderedBy(text)||""):ibPrev.doctor||"";inv.billing=ibPrev.billing||"";filled.push(ibPrev.billing?"Abrechnungsstelle (über IBAN)":"Arzt (über IBAN)")}
     const head=ibPrev?"":got.provider||(qr?.name)||"";
     if(head&&BILLING_RE.test(head)){if(!inv.billing){inv.billing=head;filled.push("Abrechnungsstelle")}
-      const m=(text||"").match(/(?:im\s+auftrag\s+von|rechnungserstellung\s+erfolgt\s+im\s+auftrag\s+von|behandelnde[rn]?\s+(?:arzt|ärztin)\s*:?)\s*([^\n,]{4,70})/i);
-      if(m&&!inv.doctor){inv.doctor=m[1].trim().replace(/[.:]+$/,"");filled.push("Arzt")}}
+      const m=orderedBy(text);if(m&&!inv.doctor){inv.doctor=m;filled.push("Arzt")}}
     else if(head&&!inv.doctor){inv.doctor=head;filled.push("Arzt")}
     if(got.patient){S.edit.patientLocked=true;inv.patient=got.patient;const r=rateFor(got.patient);inv.pkv.rate=r.pkv;inv.bh.rate=r.bh;filled.push("Person")}
     const conf={};
     if(qr){if(qr.amount!=null){inv.amount=qr.amount;conf.amount={lvl:"ok"}}if(qr.iban){inv.iban=qr.iban;conf.iban={lvl:"ok"}}filled.unshift("QR-Code")}
-    const pdfMsg=isPdfText?"Aus dem PDF-Text gelesen. Bitte kurz mit dem PDF vergleichen.":"";
+    const srcMsg=pdfOwn?"Aus dem PDF-Text gelesen.":"Von Google gelesen.";
     for(const k of ["amount","invoiceDate","invoiceNo"])if(!conf[k]&&inv[k]!==""&&inv[k]!=null&&(k!=="invoiceDate"||got.date))
-      conf[k]={lvl:"check",msg:pdfMsg,crop:isPdfText?null:await cropFor(inv[k],k==="invoiceDate"?"date":k==="amount"?"amount":"no")};
-    if(inv.iban&&!conf.iban)conf.iban={lvl:"check",msg:"IBAN-Prüfziffer stimmt. Bitte trotzdem vergleichen.",crop:isPdfText?null:await cropFor(inv.iban,"iban")};
+      conf[k]={lvl:"check",msg:srcMsg};
+    if(inv.iban&&!conf.iban)conf.iban={lvl:"check",msg:"IBAN-Prüfziffer stimmt. Bitte trotzdem vergleichen."};
     S.edit.conf=conf;drawEditor();
     if(inv.doctor||inv.billing)suggestFrom();
     checkKnownIban();
@@ -2174,7 +2190,7 @@ async function ocr(input){
     const e=S.edit;
     if(S.settings.aiKey&&e.ocrText)await aiFillInvoice();else drawAiBox();
     if(S.edit===e&&e.mode==="edit")await autoInvoice(e);
-  }catch(err){setStatus("Texterkennung nicht verfügbar (offline?). Bitte Felder ausfüllen.")}
+  }catch(err){if(S.edit===E)setStatus(READ_FAIL,true)}
 }
 /* ---- KI ergänzt fehlende Felder beim Erfassen ---- */
 function aiMissing(){const inv=S.edit?.inv;if(!inv)return [];readForm();
@@ -2332,13 +2348,14 @@ function matchInvoices0(text,k,pool){
     c.ambiguous=true;return true};
   return cands.filter(keep).sort((a,b)=>b.score-a.score);
 }
-async function startProof(k){const r=await scanDocument(`Bescheid ${SN(k)} scannen`);if(r)openProof(r,{k})}
+async function startProof(k){if(!googleReady())return;const r=await scanDocument(`Bescheid ${SN(k)} scannen`);if(r)openProof(r,{k})}
 async function openProof(input,pre){
   const file=input.pdf||input.file||input;
   S.edit={mode:"proof",file,urls:[],k:pre?.k||"bh",pre:pre||null,rows:[],date:today(),total:null,busy:true,msg:"Bescheid wird gelesen …"};
   drawProof();
   try{
-    const text=await readText(input);if(S.edit?.mode!=="proof")return;
+    let text=await readText(input);if(S.edit?.mode!=="proof")return;
+    if(input.src==="google")text=joinScanTable(text,S.settings.people.map(p=>p.name));
     const p=parseProofText(text);
     S.edit.k=S.edit.pre?.k||p.side||"bh";S.edit.date=p.date||today();S.edit.total=p.total??null;S.edit.text=text;
     if(!p.appId){const fm=String(file?.name||"").match(/Bescheid_\d+_(\d+)_\d+/i);if(fm)p.appId=fm[1]}
@@ -2606,13 +2623,29 @@ function drawBescheid(){
     }
   });
 }
-/* ================= Texterkennung auf dem Handy ================= */
-const TESS="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
-let tessWorker=null;
-function loadScript(src){return new Promise((res,rej)=>{if(window.Tesseract)return res();const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error("load"));document.head.appendChild(s)})}
-async function ensureTess(){
-  await loadScript(TESS);
-  if(!tessWorker)tessWorker=await Tesseract.createWorker("deu",1,{logger:m=>{if(m.status==="recognizing text")setStatus(`Wird gelesen … ${Math.round(m.progress*100)} %`)}});
+/* ================= v122: Texterkennung über Google Drive (wie in der Dokumente-App) =================
+   PDFs mit eigenem Text (Bescheide, digitale Rechnungen) werden direkt gelesen. Scans und Fotos wandelt Google in ein
+   Google-Dokument um (nur für den Text), die Kopie kommt danach in den Papierkorb. Keine Texterkennung auf dem Handy mehr. */
+const READ_FAIL="Google konnte den Text nicht lesen (kein Internet oder Anmeldung abgelaufen). Bitte Felder selbst ausfüllen.";
+function googleReady(){
+  if(tokenValid()||!navigator.onLine)return true; // offline: Felder von Hand ausfüllen
+  toast("Bitte zuerst bei Google Drive anmelden");connectDrive();return false;
+}
+async function driveOcr(file){
+  if(!tokenValid()){const e=new Error("auth");e.code="auth";throw e}
+  if(!S.settings.driveAppId)await ensureFolders();
+  const meta={name:"_Texterkennung (wird entfernt)",mimeType:"application/vnd.google-apps.document",parents:[S.settings.driveAppId]};
+  const c=file.driveSrc?.id
+    ?await (await gfetch(`${API}/${file.driveSrc.id}/copy?fields=id&ocrLanguage=de`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(meta)})).json()
+    :await uploadMultipart(meta,file,null,"&ocrLanguage=de");
+  try{return (await (await gfetch(`${API}/${c.id}/export?mimeType=text/plain`)).text()).replace(/^\ufeff/,"").replace(/\r/g,"")}
+  finally{trashOwn(c.id).catch(()=>glog("Kopie der Texterkennung nicht entfernt"))}
+}
+function openScanFolder(){
+  const go=id=>{window.open(`https://drive.google.com/drive/folders/${encodeURIComponent(id)}`,"_blank","noopener");toast("In Drive: „+“ und „Scannen“ tippen")};
+  const id=S.settings.driveFolderMap?.["/Zum Einreichen"];if(id)return go(id);
+  if(!googleReady())return;
+  ensureFolders().then(()=>ensurePath(["Zum Einreichen"])).then(go).catch(e=>e.code==="auth"?connectDrive():toast("Ordner konnte nicht geöffnet werden"));
 }
 function loadLib(src,test){return new Promise((res,rej)=>{if(test())return res();const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error("load"));document.head.appendChild(s)})}
 /* ---- GiroCode auf der Rechnung lesen (Chrome: BarcodeDetector) ---- */
@@ -2638,33 +2671,6 @@ function parseGiro(raw){
   const iban=(l[6]||"").replace(/\s+/g,"").toUpperCase();const am=(l[7]||"").match(/^EUR(\d+(?:\.\d{1,2})?)$/);
   return {name:(l[5]||"").trim(),iban:ibanOk(iban)?iban:null,amount:am?r2(+am[1]):null,purpose:((l[10]||"")||(l[9]||"")).trim()};
 }
-/* ---- Ampel: Ausschnitt aus dem Foto für einen erkannten Wert ---- */
-async function cropFor(value,kind){
-  const caps=S.edit?.cap||[];if(!caps.length||value==null||value==="")return null;
-  const digits=x=>String(x).replace(/[^0-9]/g,"");
-  let want;
-  if(kind==="amount")want=digits(Number(value).toFixed(2));
-  else if(kind==="date"){const [y,m,d]=String(value).split("-");want=[d+m+y,d+m+y.slice(2)]}
-  else if(kind==="iban")want=String(value).slice(0,4).toLowerCase();
-  else want=String(value).toLowerCase().replace(/[^0-9a-z]/g,"");
-  for(const cap of caps){
-    const hit=cap.words.find(w=>{const t=w.text.toLowerCase();
-      if(kind==="amount")return digits(t)===want&&/[.,]\d{2}/.test(t);
-      if(kind==="date")return want.includes(digits(t))&&digits(t).length>=6;
-      if(kind==="iban")return t.replace(/[^0-9a-z]/g,"").startsWith(want);
-      return want.length>=3&&t.replace(/[^0-9a-z]/g,"").includes(want)});
-    if(!hit?.b)continue;
-    const h=hit.b.y1-hit.b.y0,cy=(hit.b.y0+hit.b.y1)/2;
-    const line=cap.words.filter(w=>w.b&&Math.abs((w.b.y0+w.b.y1)/2-cy)<h*0.7);
-    const x0=Math.min(...line.map(w=>w.b.x0)),x1=Math.max(...line.map(w=>w.b.x1)),y0=Math.min(...line.map(w=>w.b.y0)),y1=Math.max(...line.map(w=>w.b.y1));
-    try{const bmp=await createImageBitmap(cap.img);const pad=Math.round(h*0.8);
-      const sx=Math.max(0,x0-pad),sy=Math.max(0,y0-pad),sw=Math.min(bmp.width,x1+pad)-sx,sh=Math.min(bmp.height,y1+pad)-sy;
-      const sc=Math.min(1,900/sw);const cv=document.createElement("canvas");cv.width=Math.round(sw*sc);cv.height=Math.round(sh*sc);
-      cv.getContext("2d").drawImage(bmp,sx,sy,sw,sh,0,0,cv.width,cv.height);
-      const bl=await new Promise(r=>cv.toBlob(r,"image/jpeg",0.85));const u=URL.createObjectURL(bl);S.edit.urls.push(u);return u}catch{return null}
-  }
-  return null;
-}
 const CONF_LABEL={amount:"Betrag",iban:"IBAN",invoiceDate:"Rechnungsdatum",invoiceNo:"Rechnungsnummer"};
 function confPending(){const c=S.edit?.conf;if(!c)return [];return Object.entries(c).filter(([,x])=>x.lvl!=="ok"&&!x.done).map(([k])=>k)}
 function drawConf(){
@@ -2675,27 +2681,8 @@ function drawConf(){
   box.innerHTML=pend.length?`<div class="sec"><h3>Bitte prüfen</h3>${pend.map(k=>{const x=c[k];return `<div style="padding:8px 0;border-bottom:1px solid var(--line)">
     <div><b>${CONF_LABEL[k]}:</b> <span class="num">${esc(k==="amount"?eur(S.edit.inv.amount):k==="invoiceDate"?dfmt(S.edit.inv.invoiceDate):k==="iban"?(S.edit.inv.iban||"").replace(/(.{4})/g,"$1 ").trim():S.edit.inv[k]||"–")}</span></div>
     ${x.msg?`<div class="status" style="color:${x.lvl==="warn"?"var(--bad)":"var(--warn)"};margin:2px 0 0">${esc(x.msg)}</div>`:""}
-    ${x.crop?`<img src="${x.crop}" alt="Ausschnitt aus der Rechnung" style="display:block;max-width:100%;margin:6px 0;border:1px solid var(--line);border-radius:8px">`:`<div class="status" style="margin:2px 0 0">Mit der Rechnung vergleichen.</div>`}
+    <div class="status" style="margin:2px 0 0">Mit der Rechnung vergleichen (Bild unten antippen).</div>
     <div class="btnrow"><button type="button" class="btn" data-act="confok" data-f="${k}">Stimmt</button></div></div>`}).join("")}</div>`:"";
-}
-/* Foto für die Texterkennung vorbereiten: Graustufen, Schatten ausgleichen (Bild durch weichgezeichneten Hintergrund teilen) */
-async function prepareForOcr(file){
-  try{
-    const bmp=await createImageBitmap(file);const sc=Math.min(1,2600/Math.max(bmp.width,bmp.height));
-    const w=Math.round(bmp.width*sc),h=Math.round(bmp.height*sc);
-    const cv=document.createElement("canvas");cv.width=w;cv.height=h;const ctx=cv.getContext("2d",{willReadFrequently:true});
-    ctx.drawImage(bmp,0,0,w,h);
-    const bg=document.createElement("canvas");bg.width=w;bg.height=h;const bx=bg.getContext("2d",{willReadFrequently:true});
-    bx.filter=`blur(${Math.round(Math.max(w,h)/80)}px)`;bx.drawImage(cv,0,0);
-    const a=ctx.getImageData(0,0,w,h),b=bx.getImageData(0,0,w,h),d=a.data,e=b.data;
-    if(e[0]===d[0]&&e[1]===d[1]&&e[w*4*Math.floor(h/2)]===d[w*4*Math.floor(h/2)]){} // Weichzeichnen evtl. nicht unterstützt
-    for(let i=0;i<d.length;i+=4){
-      const g=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2],bgv=Math.max(1,0.299*e[i]+0.587*e[i+1]+0.114*e[i+2]);
-      const v=Math.min(255,g/bgv*255);d[i]=d[i+1]=d[i+2]=v;
-    }
-    ctx.putImageData(a,0,0);
-    return await new Promise(r=>cv.toBlob(x=>r(x||file),"image/png"));
-  }catch{return shrink(file,2000,0.9)}
 }
 // IBAN prüfen (Prüfziffer nach ISO 13616), typische Lesefehler korrigieren
 function ibanOk(s){if(!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(s))return false;
@@ -2717,35 +2704,48 @@ function parseInvoiceText(text,people,providers){
   const keys=/(rechnungsbetrag|gesamtbetrag|endbetrag|zu zahlen|zahlbetrag|gesamtsumme|summe|gesamt|betrag)/i;
   let best=null;
   for(const l of lines){if(keys.test(l)){const m=[...l.matchAll(amtRe)];if(m.length){const v=num(m[m.length-1][1]);if(v>0&&(best===null||/zu zahlen|rechnungsbetrag|endbetrag|zahlbetrag/i.test(l)||v>best))best=v}}}
+  if(best===null)for(let i=0;i<lines.length&&best===null;i++)if(/zu zahlen|rechnungsbetrag|endbetrag|zahlbetrag|gesamtbetrag/i.test(lines[i]))
+    for(const l of lines.slice(i+1,i+6)){const m=[...l.matchAll(amtRe)];if(m.length){best=num(m[0][1])||null;break}}
   if(best===null){const all=[...t.matchAll(amtRe)].map(m=>num(m[1])).filter(v=>v>0&&v<100000);if(all.length)best=Math.max(...all)}
   if(best!==null)out.amount=best;
   const dRe=/(\d{1,2})\.(\d{1,2})\.(\d{2,4})/,dReG=/(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2}(?!\d))/g;
   const iso=m=>{let y=+m[3];if(y<100)y+=2000;const d=`${y}-${String(m[2]).padStart(2,"0")}-${String(m[1]).padStart(2,"0")}`;return isNaN(new Date(d))||+m[2]>12||+m[1]>31?null:d};
+  const NOW=today(),MIN=String(+NOW.slice(0,4)-2)+NOW.slice(4);
   // Fälligkeit: "bis zum 28.11.2026", "zahlbar bis", "fällig am"
   const dueM=t.match(/(?:bis\s+(?:spätestens\s+)?(?:zum\s+)?|zahlbar\s+bis|fällig\s+(?:am|bis)?|zahlungsziel:?)\s*(\d{1,2}\.\d{1,2}\.\d{2,4})/i);
-  if(dueM){const m=dueM[1].match(dRe);const d=m&&iso(m);if(d)out.due=d}
+  if(dueM){const m=dueM[1].match(dRe);const d=m&&iso(m);if(d&&d>=MIN)out.due=d}
+  if(!out.due){const i=lines.findIndex(l=>/(?:zahlen\s+sie\s+bis|zahlbar\s+bis|fällig\s+am)\s*:?\s*$/i.test(l));
+    if(i>=0){const ds=lines.slice(i+1,i+7).flatMap(l=>[...l.matchAll(dReG)].map(iso)).filter(d=>d&&d>=MIN).sort();if(ds.length)out.due=ds[ds.length-1]}}
   // Rechnungsdatum: Bezeichnung in derselben oder der nächsten Zeile, sonst das späteste plausible Datum
   let date=null;
   // Tabellenkopf ("Datum Region Nr. Leistung …"): das ist das Behandlungsdatum, nicht das Rechnungsdatum
   const TABLE=/leistung|region|faktor|anz\b|ziffer|goä|goz|gebühren|bgr/i;
   for(let i=0;i<lines.length;i++)if(/^datum\b/i.test(lines[i])&&TABLE.test(lines[i])){const m=(lines[i+1]||"").match(dRe);const d=m&&iso(m);if(d){out.treat=d;break}}
+  // Eindeutige Bezeichnung zuerst: Wert in derselben Zeile oder in einer der nächsten (Google trennt Spalten in Zeilen)
+  for(let i=0;i<lines.length&&!date;i++){const m=lines[i].match(/(?:rechnungs|r\.?-|re\.?-)\s*datum|datum\s*der\s*rechnung/i);if(!m||TABLE.test(lines[i]))continue;
+    for(const l of [lines[i].slice(m.index),...lines.slice(i+1,i+7)]){const d=[...l.matchAll(dReG)].map(iso).find(d=>d&&d<=NOW&&d>=MIN&&d!==out.due);if(d){date=d;break}}}
   for(let i=0;i<lines.length&&!date;i++){
+    // „Datum“ als Spaltenkopf der Leistungen, Kopf auf mehrere Zeilen verteilt
+    if(/^datum\b/i.test(lines[i])&&/leistung|ziffer|nummer\/text|punkte|faktor|honorar|tarif/i.test(lines.slice(i+1,i+5).join(" "))){
+      const m=(lines[i]+" "+(lines[i+1]||"")).match(dRe),d=m&&iso(m);if(d&&!out.treat)out.treat=d;continue}
     if(/(rechnungs|r\.?-|re\.?-)\s*datum|datum\s*der\s*rechnung|^datum\b/i.test(lines[i])&&!TABLE.test(lines[i])){
       for(const l of [lines[i],lines[i+1]||""]){const ms=[...l.matchAll(dReG)].map(iso).filter(Boolean);if(ms.length){date=ms[ms.length-1];break}}
     }
   }
-  if(!date){const now=today(),min=String(+now.slice(0,4)-2)+now.slice(4);
-    const all=[...t.matchAll(dReG)].map(iso).filter(d=>d&&d<=now&&d>=min&&d!==out.due&&d!==out.treat).sort();if(all.length)date=all[all.length-1]}
+  if(!date){const all=[...t.matchAll(dReG)].map(iso).filter(d=>d&&d<=NOW&&d>=MIN&&d!==out.due&&d!==out.treat).sort();if(all.length)date=all[all.length-1]}
   if(date)out.date=date;
   // Rechnungsnummer: viele Schreibweisen, Wert in derselben oder der nächsten Zeile
   const label=/(rechnung(?:s)?[\s-]*(?:nr|nummer|no)|r[\s.-]*(?:nr|nummer)|rg[\s.-]*nr|re[\s.-]*nr|beleg[\s-]*(?:nr|nummer))\.?/i;
   for(let i=0;i<lines.length&&!out.invoiceNo;i++){
     const l=lines[i],m=l.match(label);if(!m)continue;
+    if(/^\s*\/\s*[a-zäöü]/i.test(l.slice(m.index+m[0].length))){const n=(lines[i+1]||"").match(/^[A-Z0-9-]*\d{4,}[A-Z0-9-]*/i);if(n){out.invoiceNo=n[0];break}} // „R-Nummer/Debitor“
     const after=l.slice(m.index+m[0].length).replace(/^[\s:./-]*/,"");
     const same=after.match(/^([A-Z0-9][A-Z0-9\/\-]{3,})/i);
     if(same&&/\d{3,}/.test(same[1])){out.invoiceNo=same[1].replace(/[\/-]$/,"");break}
     const next=(lines[i+1]||"").match(/([A-Z0-9][A-Z0-9\-]{3,})/gi)?.find(x=>/\d{4,}/.test(x));
-    if(next&&!/^\d{1,2}\.\d{1,2}\./.test(next))out.invoiceNo=next;
+    if(next&&!/^\d{1,2}\.\d{1,2}\./.test(next)){out.invoiceNo=next;break}
+    if(/^\W*$/.test(after)||/datum|betrag/i.test(after))for(const x of lines.slice(i+1,i+7)){ // Bezeichnungen und Werte in getrennten Zeilen
+      const v=x.match(/^[A-Z]{0,3}\d[A-Z0-9]*(?:[\/-][A-Z0-9]+)*(?=\/?$)/i)?.[0];if(v&&/\d{4,}/.test(v)){out.invoiceNo=v;break}}
   }
   const ib=findIban(t);if(ib)out.iban=ib;
   const low=t.toLowerCase();
@@ -2787,7 +2787,12 @@ function parseInvoiceText(text,people,providers){
     const score=n/ws.length+n*0.01;if(score>bestScore){bestScore=score;bestProv=pr}}
   if(bestProv)out.provider=bestProv;
   else if(sender)out.provider=sender;
-  else{ // Internetadresse der Praxis: www.burg-drachenzahn.de -> Burg Drachenzahn
+  else{ // Name mit Titel im Briefkopf: „Priv. Doz. Vorname Nachname Institut für …“
+    for(const l of lines.slice(0,12)){if(/^\W*(herrn?|frau|fam)\b/i.test(l))continue;
+      const m=clean(l).match(/^((?:(?:Prof|Priv|PD|Doz|Dr|med|dent)\b[.\s-]*)+)((?:[A-ZÄÖÜ]\.\s*)*[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜ][a-zäöüß]+)?(?:\s+(?!Institut|Fach|Praxis|Klinik|Zentrum|Chef|Leit|Direktor)[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜ][a-zäöüß]+)?)?)/);
+      if(m){out.provider=(m[1].trim()+" "+m[2]).replace(/\s+/g," ");break}}
+  }
+  if(!out.provider){ // Internetadresse der Praxis: www.burg-drachenzahn.de -> Burg Drachenzahn
     const dm=t.match(/(?:www\.|@)([a-z0-9äöü-]{4,40})\.(?:de|com|net|org|eu|info)\b/i);
     if(dm&&!/^(gmail|gmx|web|t-online|outlook|hotmail|yahoo|icloud|freenet|arcor|posteo|pvs|bundesbank)/i.test(dm[1]))
       out.provider=dm[1].split("-").map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(" ");
@@ -2795,7 +2800,9 @@ function parseInvoiceText(text,people,providers){
   if(!out.provider){
   // unbekannter Rechnungssteller: Briefkopf in den ersten Zeilen
     const head=lines.slice(0,10).find(l=>/(gmbh|praxis|mvz|klinik|apotheke|labor|pvs|zahnarzt|dr\.\s*med)/i.test(l)&&!/herr|frau|str\.|straße|\d{5}/i.test(l));
-    if(head)out.provider=head.replace(/[•·|].*$/,"").trim().slice(0,60);
+    const bill=lines.find(l=>BILLING_RE.test(l)&&l.length<45&&!/@|www\.|\d{5}/.test(l));
+    if(/im\s+auftrag\s+von/i.test(t)&&bill)out.provider=bill.trim();
+    else if(head)out.provider=head.replace(/[•·|].*$/,"").trim().slice(0,60);
   }
   return out;
 }
@@ -2881,7 +2888,7 @@ function drawScanEdit(){
     if(act==="scanauto"){cur.quad=detectQuad(cur.src);return paint()}
     if(act==="scanok"){b.disabled=true;b.textContent="Wird aufbereitet …";await new Promise(r=>setTimeout(r,30));
       const out=enhanceScan(warpQuad(cur.src,cur.quad));
-      // volle Auflösung für die Texterkennung, verkleinert für die PDF
+      // volle Auflösung für den QR-Code, verkleinert für die PDF
       const ocrBlob=await new Promise(r=>out.toBlob(r,"image/jpeg",0.9));
       const ps=Math.min(1,2200/Math.max(out.width,out.height)),pw=Math.round(out.width*ps),ph=Math.round(out.height*ps);
       const small=document.createElement("canvas");small.width=pw;small.height=ph;small.getContext("2d").drawImage(out,0,0,pw,ph);
@@ -2925,43 +2932,49 @@ async function finishScanPdf(){
   SC.pages.forEach(p=>URL.revokeObjectURL(p.url));
   scanFinish({pdf,images});
 }
-// Texterkennung für Scan-Ergebnis (Bilder sind schon aufbereitet) oder Datei
+// Text einer Datei holen; input.src sagt, woher er kommt. Dieselbe Datei wird nur einmal gelesen.
+const readCache=new WeakMap();
 async function readText(input){
-  if(input.images){await ensureTess();let t="";for(const im of input.images)t+=(await tessRec(im))+"\n";return t}
-  return docText(input.file||input);
+  const f=input.pdf||input.file||input;
+  if(!readCache.has(f)){const p=readFile(f);readCache.set(f,p);p.catch(()=>readCache.delete(f))}
+  const r=await readCache.get(f);input.src=r.src;return r.text;
+}
+async function readFile(f){
+  const own=isPdf(f)?await pdfText(f).catch(()=>""):"";
+  if(own)return {text:own,src:"pdf"};
+  if(S.edit)setStatus("Text wird von Google gelesen …");
+  const text=await driveOcr(f);
+  if(text.replace(/\s/g,"").length<40){glog("Google-Texterkennung: zu wenig Text");throw new Error("leer")}
+  return {text,src:"google"};
 }
 
 /* ================= PDF-Text und Bescheid-Text lesen ================= */
 const PDFJS="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
-// Texterkennung eines Bildes; Wörter mit Position werden für Ausschnitte (Ampel) gesammelt
-async function tessRec(img){
-  let res;try{res=await tessWorker.recognize(img,{},{text:true,blocks:true})}catch{res=await tessWorker.recognize(img)}
-  const d=res?.data||{};
-  if(S.ocrCap){let words=d.words;if(!words?.length&&d.blocks)words=d.blocks.flatMap(b=>(b.paragraphs||[]).flatMap(p=>(p.lines||[]).flatMap(l=>l.words||[])));
-    S.ocrCap.push({img,words:(words||[]).map(w=>({text:w.text||"",b:w.bbox}))})}
-  return d.text||"";
+const isPdf=f=>f.type==="application/pdf"||/\.pdf$/i.test(f.name||"");
+async function openPdf(file){
+  await loadLib(PDFJS,()=>!!window.pdfjsLib);
+  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+  return pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
 }
-async function docText(file){
-  if(file.type==="application/pdf"||/\.pdf$/i.test(file.name||"")){
-    await loadLib(PDFJS,()=>!!window.pdfjsLib);
-    pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
-    const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
-    let text="";const pages=Math.min(pdf.numPages,6);
-    for(let p=1;p<=pages;p++){
-      const page=await pdf.getPage(p);const tc=await page.getTextContent();
-      // Textstücke zu Zeilen zusammensetzen (gleiche Höhe)
-      const rows=new Map();for(const it of tc.items){const y=Math.round(it.transform[5]);const r=rows.get(y)||[];r.push([it.transform[4],it.str]);rows.set(y,r)}
-      let pt=[...rows.entries()].sort((a,b)=>b[0]-a[0]).map(([,r])=>r.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join(" ")).join("\n");
-      if(pt.replace(/\s/g,"").length<40){ // gescanntes PDF: Seite als Bild lesen
-        const vp=page.getViewport({scale:2.2});const cv=document.createElement("canvas");cv.width=vp.width;cv.height=vp.height;
-        await page.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;
-        await ensureTess();const bl=await prepareForOcr(await new Promise(r=>cv.toBlob(r,"image/png")));pt=await tessRec(bl);
-      }
-      text+=pt+"\n";
-    }
-    return text;
+async function firstPage(file){
+  if(!isPdf(file))return null;
+  const page=await (await openPdf(file)).getPage(1),w=page.getViewport({scale:1}).width,vp=page.getViewport({scale:1400/w});
+  const cv=document.createElement("canvas");cv.width=vp.width;cv.height=vp.height;
+  await page.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;return new Promise(r=>cv.toBlob(r,"image/jpeg",.85));
+}
+// Eigener Text des PDF; "" sobald eine Seite nur ein Bild ist (Scan). Leere Seiten stören nicht.
+async function pdfText(file){
+  const pdf=await openPdf(file);let text="";const pages=Math.min(pdf.numPages,12);
+  for(let p=1;p<=pages;p++){
+    const page=await pdf.getPage(p),tc=await page.getTextContent();
+    // Textstücke zu Zeilen zusammensetzen (gleiche Höhe)
+    const rows=new Map();for(const it of tc.items){const y=Math.round(it.transform[5]);const r=rows.get(y)||[];r.push([it.transform[4],it.str]);rows.set(y,r)}
+    const pt=[...rows.entries()].sort((a,b)=>b[0]-a[0]).map(([,r])=>r.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join(" ")).join("\n");
+    if(pt.replace(/\s/g,"").length<40){const O=pdfjsLib.OPS,fn=(await page.getOperatorList()).fnArray;
+      if(fn.some(x=>x===O.paintImageXObject||x===O.paintJpegXObject||x===O.paintInlineImageXObject||x===O.paintImageMaskXObject))return ""}
+    text+=pt+"\n";
   }
-  await ensureTess();return await tessRec(await prepareForOcr(file));
+  return text.trim();
 }
 const PSTOP=new Set(["dr","med","prof","dipl","gmbh","ggmbh","mbh","mvz","co","kg","ag","ug","und","der","die","das","fuer","für","praxis","gemeinschaftspraxis","zentrum","ohg","gbr"]);
 const provWords=s=>String(s||"").toLowerCase().replace(/[^a-zäöüß0-9]+/g," ").split(" ").filter(w=>w.length>=4&&!PSTOP.has(w));
@@ -2995,6 +3008,37 @@ function parseProofText(text){
     const m=l.match(/^\s*(\d{1,2})(?:\s+(.*))?$/);if(m){cur=m[1];out.notes[cur]=(m[2]||"").trim()}else if(cur)out.notes[cur]=(out.notes[cur]+" "+l.trim()).trim()}}
   return out;
 }
+/* v122: Eingescannter Bescheid. Google schreibt Tabellenspalten untereinander; hier werden die Zeilen wieder zusammengesetzt.
+   Eine Zeile zählt nur, wenn beihilfefähiger Betrag × Prozent die Beihilfe ergibt. Sonst bleibt der Text, wie er ist. */
+function joinScanTable(text,people){
+  let ls=text.split("\n").map(l=>l.trim()).filter(Boolean);
+  // „Bezeichnung: / Bezeichnung: / 1,00 Euro / 2,00 Euro“ -> je eine Zeile
+  const out=[];
+  for(let i=0;i<ls.length;){let n=0;while(/^[^\d]{4,60}:$/.test(ls[i+n]||""))n++;
+    const v=ls.slice(i+n,i+2*n);
+    if(n&&v.length===n&&v.every(x=>/^\d{1,3}(?:\.\d{3})*,\d{2}\s*(?:Euro|EUR|€)$/i.test(x))){for(let j=0;j<n;j++)out.push(ls[i+j]+" "+v[j]);i+=2*n}
+    else if(/^\d{1,3}(?:\.\d{3})*,\d{2}\s*EUR$/.test(ls[i])&&/^Auszahlungsbetrag:$/i.test(ls[i+1]||"")){out.push(ls[i+1]+" "+ls[i]);i+=2} // AXA: Wert steht vor der Bezeichnung
+    else{out.push(ls[i]);i++}}
+  ls=out;
+  const a=ls.findIndex(l=>/^Festsetzung zum Beihilfeantrag/i.test(l)),b=a<0?-1:ls.findIndex((l,i)=>i>a&&/^Summe:?/i.test(l));
+  if(b<0)return ls.join("\n");
+  const num=x=>r2(x.replace(/\./g,"").replace(",",".")),rows=[];let who="",cur=null;
+  for(const l of ls.slice(a+1,b)){
+    const p=people.find(n=>new RegExp("^"+n+"\\b","i").test(l));if(p)who=l.match(/^\S+(?:\s+[A-ZÄÖÜ][a-zäöüß-]+)?/)[0].replace(/\s+(Arzt|Zahn|Sonst|Rezept|Kranken|Heil|Hilfs).*$/,"");
+    const d=l.match(/^(.*?)(\d{2}\.\d{2}\.\d{4})(.*)$/);
+    if(d){cur={who,beleg:d[1].replace(who,"").trim(),date:d[2],rest:d[3]};rows.push(cur)}
+    else if(cur&&!p)cur.rest+=" "+l;
+  }
+  const done=[];
+  for(const r of rows){
+    const am=r.rest.match(/\d{1,3}(?:\.\d{3})*,\d{2}/g)||[],ints=r.rest.replace(/\d{1,3}(?:\.\d{3})*,\d{2}/g," ").match(/(?<!\d)\d{1,3}(?!\d)/g)||[];
+    const pi=ints.findIndex(x=>["50","70","80","90","100"].includes(x));
+    if(!r.who||am.length!==3||pi<0)return ls.join("\n");
+    const [x,y,z]=am.map(num);if(y>x+0.004||Math.abs(y*ints[pi]/100-z)>0.02)return ls.join("\n");
+    done.push(`${r.who} ${r.beleg} ${r.date} ${am[0]} ${am[1]} ${ints[pi]} ${am[2]} ${ints.filter((_,i)=>i!==pi).join(" ")}`.trim());
+  }
+  return done.length?[...ls.slice(0,a+1),...done,...ls.slice(b)].join("\n"):ls.join("\n");
+}
 /* Foto -> PDF (eine A4-Seite), damit Beihilfe- und AXA-App die Datei auswählen können */
 async function toPdf(blob){
   if(blob.type==="application/pdf")return blob;
@@ -3025,10 +3069,10 @@ function jpegsToPdf(pages){
   push(t+`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   return new Blob(parts,{type:"application/pdf"});
 }
-async function uploadMultipart(meta,blob,fileId){
+async function uploadMultipart(meta,blob,fileId,qs=""){
   const b="b"+uid();
   const body=new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: ${blob.type||"application/octet-stream"}\r\n\r\n`,blob,`\r\n--${b}--`]);
-  const url=fileId?`${UPLOAD}/${fileId}?uploadType=multipart&fields=id,webViewLink`:`${UPLOAD}?uploadType=multipart&fields=id,webViewLink`;
+  const url=fileId?`${UPLOAD}/${fileId}?uploadType=multipart&fields=id,webViewLink`:`${UPLOAD}?uploadType=multipart&fields=id,webViewLink${qs}`;
   return (await gfetch(url,{method:fileId?"PATCH":"POST",headers:{"Content-Type":`multipart/related; boundary=${b}`},body})).json();
 }
 /* ================= QR-Code (Byte-Modus, Fehlerkorrektur M, Version 1–13) für GiroCode ================= */
@@ -3662,7 +3706,8 @@ async function fixV120(){let n=0;
   });
   try{await navigator.storage?.persist?.()}catch{}
   if(PROD){if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
-    if(new URLSearchParams(location.search).has("share"))takeShared();}
+    const wait=LS.get("sharewait");LS.del("sharewait");
+    if(new URLSearchParams(location.search).has("share"))takeShared();else if(wait&&AUTH)takeShared(true);}
 })();
 </script>
 </body>

@@ -1,5 +1,5 @@
-// Offline-Unterstützung: App-Dateien und Texterkennung werden zwischengespeichert.
-const VERSION = "v121";
+// Offline-Unterstützung: App-Dateien und PDF-Anzeige werden zwischengespeichert.
+const VERSION = "v122";
 const SHELL = "shell-" + VERSION;
 const RUNTIME = "runtime-" + VERSION;
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
@@ -58,7 +58,7 @@ self.addEventListener("fetch", e => {
     return;
   }
 
-  // Eigene Dateien und Texterkennung (jsDelivr): erst Zwischenspeicher
+  // Eigene Dateien und Bibliotheken (jsDelivr): erst Zwischenspeicher
   if (url.origin === location.origin || url.hostname === "cdn.jsdelivr.net") {
     e.respondWith(
       caches.match(req).then(hit => hit || fetch(req).then(res => {
