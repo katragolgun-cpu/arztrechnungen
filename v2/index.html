@@ -498,8 +498,51 @@ header.top .logo{width:34px;height:34px;flex:none}
 .split .more,.split .more:active{border-radius:0 8px 8px 0}
 .split .more[aria-expanded="true"]{border-radius:0 8px 8px 0;margin-left:0}
 .addmenu{bottom:calc(148px + env(safe-area-inset-bottom,0px))}
-.toast{bottom:calc(152px + env(safe-area-inset-bottom,0px));border-radius:6px}
+.toast{bottom:calc(152px + env(safe-area-inset-bottom,0px));border-radius:6px;width:max-content;max-width:calc(100vw - 32px)}
 body{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+/* ===== Quitt (Schritt 2): Stapel und Strecke ===== */
+.stack{gap:0}
+.st-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.st-h h2{font:600 21px/28px var(--f-kopf);margin:0 2px}
+.st-h .h-more{align-self:auto;min-height:44px}
+.stack>.h-more{margin-top:8px;min-height:44px}
+.st-l{height:16px;border:1px solid var(--outline-variant);border-bottom:0;border-radius:5px 5px 0 0}
+.st-2{margin:0 24px;background:#efe5d1}
+.st-1{margin:-7px 12px 0;background:#f6eedd;position:relative}
+.st-h+.st-1{margin-top:0}
+.ticket{position:relative;background:var(--surface-lowest);border:1px solid var(--outline-variant);border-radius:6px}
+.st-l+.ticket{margin-top:-7px}
+.tk-top{display:flex;flex-direction:column;gap:4px;width:100%;padding:16px 18px 18px;border:0;background:none;font:inherit;color:inherit;text-align:left}
+button.tk-top{cursor:pointer}
+.tk-r{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.tk-t{font:600 21px/1.2 var(--f-kopf);font-variant-numeric:lining-nums;min-width:0;overflow-wrap:anywhere}
+.tk-a{white-space:nowrap;flex:none;font-variant-numeric:lining-nums tabular-nums}
+.tk-m{font-size:14px;color:var(--muted)}
+.tk-m .warn,.u-t .warn{color:var(--error);font-weight:600}
+.tk-b{position:relative;padding:16px 18px 18px}
+.tk-b::before{content:"";position:absolute;left:16px;right:16px;top:-1px;border-top:2px dashed var(--outline-variant)}
+.ticket:has(.tk-b) .tk-top::before,.ticket:has(.tk-b) .tk-top::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:var(--bg);border:1px solid var(--outline-variant)}
+.tk-top{position:relative}
+.tk-top::before{left:-11px;bottom:-10px;clip-path:inset(-1px -1px -1px 10px)}
+.tk-top::after{right:-11px;bottom:-10px;clip-path:inset(-1px 10px -1px -1px)}
+.tk-p{margin:0 0 12px;font-size:14.5px}
+.tk-go{width:100%;min-height:52px;font-size:16px}
+.route{display:block;width:calc(100% + 28px);margin:-6px -14px 10px}
+.route text{font:400 12px var(--f-ui);fill:var(--muted)}
+.route .amt{font-weight:600;font-size:12.5px;fill:#1f5c4a}.route .amt.bh{fill:#744b06}
+.route .cut{fill:#fffaf0;font-weight:600}
+.route circle{fill:var(--surface-lowest);stroke:#b5a684;stroke-width:2.5}
+.route circle.on{stroke:var(--ink)}
+.route circle.now{stroke:var(--ziegel);stroke-width:5}
+.u-list{display:flex;flex-direction:column}
+.u-row{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:8px 2px;border:0;border-bottom:1px solid var(--outline-variant);background:none;font:inherit;color:inherit;text-align:left}
+button.u-row,button.u-t{cursor:pointer}
+.u-t{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left}
+.u-t b{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.u-t span{font-size:14px;color:var(--muted)}
+.u-a{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.u-row .btn{flex:none}
+.rmini{flex:none;width:84px;height:30px}
 </style>
 </head>
 <body>
@@ -794,11 +837,7 @@ const AREA_ICON={
 };
 function rowsFor(){const rows=S.inv.map(i=>({i,c:calc(i)}));return S.person==="alle"?rows:rows.filter(r=>r.i.patient===S.person)}
 function bescheidMine(b){return S.person==="alle"||b.items.some(it=>S.inv.find(x=>x.id===it.invId)?.patient===S.person)}
-function counts(rows){
-  const nt=c=>c.tasks.filter(t=>t.t!=="bezahlen").length;
-  return {zutun:rows.reduce((a,r)=>a+nt(r.c),0)+S.plans.filter(p=>planMine(p)&&planTodo(p)).length,
-    laeuft:rows.filter(r=>r.c.step==="bescheid"||r.c.step==="geld"||r.c.objOpen).length};
-}
+function counts(rows){return {zutun:stackItems(rows).length}}
 // Bescheid wartet auf Geld: Betrag > 0, noch nicht als eingegangen markiert
 function geldOffen(b){return !b.moneyIn&&b.items.some(it=>moneyParts(it.invId,b.k).some(p=>p.b===b))}
 /* Korrektur-Bescheid (v96): Er setzt die Beihilfe neu fest und zieht ab, was der Bescheid davor schon festgesetzt hat.
@@ -834,7 +873,7 @@ function render(){
   if(!S.loaded){L.innerHTML=`<div class="empty">Wird geladen …</div>`;return}
   if(!S.inv.length){L.innerHTML=welcomeHtml();return}
   if(S.searchOpen){L.innerHTML=searchHtml(rows);return}
-  L.innerHTML=S.area==="zutun"?(S.select?zutunHtml(rows):homeHtml(rows)+unterwegsHtml(rows)):S.area==="konto"?kontoHtml():archivHtml(rows);
+  L.innerHTML=S.area==="zutun"?(S.select?zutunHtml(rows):homeHtml(rows)):S.area==="konto"?kontoHtml():archivHtml(rows);
 }
 function welcomeHtml(){
   if(G.busy)return `<div class="empty">Daten werden aus Drive geladen …</div>`;
@@ -862,37 +901,99 @@ function sectionHead(t,n,extra=""){return `<div class="area-h"><h2>${esc(t)}</h2
 const TASK_SHORT={r_ehe:"Formular Ehepartner/in nachreichen",r_doppelt:"Doppelt eingereicht – ansehen",r_original:"Original anfordern",r_gebuehr:"Gebührenfehler – ansehen",
   kuerzung:"Kürzung ansehen",fehlbuchung:"Fehlbuchung melden",nachreichen:"Unterlagen nachreichen",original:"Original anfordern",nachfrage:"Nachfragen",
   nachfragen:"Lange kein Bescheid – nachfragen",zahlung:"Zahlung klären",sonst:"Klären"};
-function homeTasks(rows){
-  const out=[];
-  for(const {i,c} of rows)for(const t of c.tasks){
-    if(t.t==="bezahlen")continue; // v97: Bezahlen nur noch im Reiter Konto
-    let sub,warn=false;
-    if(t.t==="einreichen"){const s=[c.pkv,c.bh].filter(x=>x.state==="todo").map(x=>SN(x.k));sub=s.length===2?"Einreichen":`Einreichen bei ${s[0]}`}
-    else if(t.t==="bezahlen"){sub=`${eur(c.open)} bezahlen${c.due?` bis ${dfmt(c.due).slice(0,6)}`:""}`;warn=c.overdue||c.dueSoon;if(c.overdue)sub+=" · überfällig"}
-    else sub=(t.k?SN(t.k)+": ":"")+(TASK_SHORT[t.t]||"Klären");
-    out.push({i,c,t,sub,warn,ord:taskOrder(t),due:c.due||"9"})}
-  return out.sort((a,b)=>a.ord-b.ord||a.due.localeCompare(b.due));
-}
 const CHEV=`<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
-/* ---- Startseite (v89): Was muss ich tun? Wo steht mein Geld? Ohne doppelte Kacheln. ---- */
+/* ================= Startseite: Stapel und Strecke (Quitt, Schritt 2) =================
+   Stapel: alles, was Olgun tun kann, je Rechnung eine Karte. Oben liegt genau eine.
+   Reihenfolge: fällige Arztrechnungen, die das Unterkonto deckt · einreichen und klären · Antragsnummer · Behandlungsplan · bezahlen ohne Eile.
+   Unterwegs: alles, worauf er nur warten kann. „Geld ist da“ steht dort direkt in der Zeile (Entscheidung Olgun, 29.12.2026). */
+// Fällige oder bald fällige Rechnungen nach Fälligkeit, soweit das Unterkonto reicht. Ohne eingerichtetes Unterkonto alle.
+function payable(){
+  const st=kontoStand(),due=S.inv.map(i=>({i,c:calc(i)})).filter(x=>x.c.unpaid&&(x.c.overdue||x.c.dueSoon)).sort((a,b)=>a.c.due.localeCompare(b.c.due));
+  let left=st;const pay=[],skip=[];for(const x of due){if(st===null)pay.push(x);else if(x.c.open<=left+0.004){pay.push(x);left=r2(left-x.c.open)}else skip.push(x)}
+  return {st,left,due,pay,skip}}
+function stackItems(rows){
+  const out=[],due=new Set(payable().pay.map(x=>x.i.id));
+  for(const {i,c} of rows){
+    if(due.has(i.id)){out.push({key:"i:"+i.id,kind:"pay",i,c,ord:0,d:c.due||"9"});continue}
+    const t=c.tasks.find(t=>t.t!=="bezahlen");
+    if(t)out.push({key:"i:"+i.id,kind:t.t==="einreichen"?"submit":"clear",i,c,t,ord:1+taskOrder(t)/100,d:c.due||"9"});
+    else if(c.step==="bezahlen")out.push({key:"i:"+i.id,kind:"pay",i,c,ord:4,d:c.due||"9"})}
+  for(const [d,list] of antragGroups(rows))out.push({key:"a:"+d,kind:"antrag",date:d,list,ord:2,d});
+  for(const p of S.plans)if(planMine(p)&&planTodo(p))out.push({key:"p:"+p.id,kind:"plan",p,ord:3,d:p.date||"9"});
+  out.sort((a,b)=>a.ord-b.ord||a.d.localeCompare(b.d));
+  const k=out.findIndex(x=>x.key===S.stackTop);if(k>0)out.unshift(...out.splice(k,1));
+  return out}
+const sides=c=>[c.pkv,c.bh];
+const dueShort=c=>c.overdue?`überfällig seit ${dfmt(c.due).slice(0,6)}`:c.due?`fällig ${dfmt(c.due).slice(0,6)}`:"";
+// Kurzer Stand für die Zeilen im aufgeklappten Stapel
+function stackSub(x){
+  if(x.kind==="antrag")return `Beihilfe vom ${dfmt(x.date)} · ${x.list.length} Rechnung${x.list.length===1?"":"en"}`;
+  if(x.kind==="plan")return `${x.p.patient} · Behandlungsplan einreichen`;
+  if(x.kind==="pay")return `${x.i.patient} · bezahlen${x.c.due?", "+dueShort(x.c):""}`;
+  if(x.kind==="submit"){const w=sides(x.c).filter(z=>z.state==="todo").map(z=>SN(z.k));return `${x.i.patient} · einreichen${w.length===1?" bei "+w[0]:""}`}
+  return `${x.i.patient} · ${x.t.k?SN(x.t.k)+": ":""}${TASK_SHORT[x.t.t]||"Klären"}`}
+const stackTitle=x=>x.kind==="antrag"?"Antragsnummer eintragen":x.kind==="plan"?planTitle(x.p):title(x.i);
+/* Strecke: AXA oben, Beihilfe unten, Haltestellen Eingereicht – Bescheid – Geld da, Endstation Arzt.
+   now: Haltestellen, an denen Olgun gerade dran ist, z. B. "pkv1" oder "arzt". */
+const RX=[34,118,186,252,318],RCOL={pkv:"#1f5c4a",bh:"#c98a1b"};
+function reached(x){if(x.state==="done")return x.moneyOpen||x.cutOpen&&x.received<=0.004?2:3;return x.state==="wait"?1:0}
+function routeNow(x){
+  if(x.kind==="pay")return ["arzt"];
+  if(x.kind==="submit")return sides(x.c).filter(z=>z.state==="todo").map(z=>z.k+1);
+  return x.t?.k?[x.t.k+2]:[]}
+function routeSvg(c,now=[],o={}){
+  const Y={pkv:44,bh:120},M=82,GREY="#d9ccb2",paid=!c.unpaid;let grey="",col="",dots="",txt="",say=[];
+  for(const x of sides(c)){const y=Y[x.k],n=reached(x),full=`M${RX[0]} ${M}L74 ${y}H270L${RX[4]} ${M}`;
+    if(x.state==="na"){txt+=`<text x="80" y="${y===44?26:148}">${SN(x.k)}: kein Anteil</text>`;continue}
+    grey+=`<path d="${full}"/>`;
+    if(n)col+=`<path stroke="${RCOL[x.k]}" d="${n===3&&paid?full:`M${RX[0]} ${M}L74 ${y}H${RX[n]}`}"/>`;
+    for(let s=1;s<4;s++){const cur=now.includes(x.k+s);dots+=`<circle cx="${RX[s]}" cy="${y}" r="${cur?11:6.5}" class="${cur?"now":s<=n?"on":""}"/>`}
+    const amt=x.state==="done"?eur(x.received):"ca. "+eur(x.expected);
+    txt+=`<text class="amt ${x.k}" x="80" y="${y===44?22:150}">${SN(x.k)} ${amt}</text>`;
+    if(x.cutOpen)txt+=`<rect x="212" y="${y===44?6:134}" width="128" height="23" rx="4" fill="#b03a22"/><text class="cut" x="276" y="${y===44?22:150}" text-anchor="middle">${eur(x.diff)} gekürzt</text>`;
+    say.push(`${SN(x.k)}: ${["noch nicht eingereicht","eingereicht, Bescheid fehlt","Bescheid da, Geld fehlt","Geld ist da"][n]}, ${amt}`)}
+  const ac=now.includes("arzt");
+  dots+=`<circle cx="${RX[0]}" cy="${M}" r="8" class="on"/><circle cx="${RX[4]}" cy="${M}" r="${ac?11:9}" class="${ac?"now":paid?"on":""}"/>`;
+  ["Eingereicht","Bescheid","Geld da"].forEach((t,s)=>txt+=`<text x="${RX[s+1]}" y="86" text-anchor="middle">${t}</text>`);
+  txt+=`<text x="${RX[4]}" y="110" text-anchor="middle">${o.apo?"Apotheke":"Arzt"}</text>`;
+  say.push(paid?"Arzt bezahlt":"Arzt noch nicht bezahlt");
+  return `<svg class="route" viewBox="0 0 358 162" role="img" aria-label="${esc(say.join(". "))}"><g fill="none" stroke="${GREY}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${grey}</g><g fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${col}</g>${dots}${txt}</svg>`}
+// Kleine Strecke für die Zeilen unter „Unterwegs“
+function routeMini(c){const E=[6,30,54,78];
+  return `<svg class="rmini" viewBox="0 0 84 30" aria-hidden="true"><g fill="none" stroke-width="5" stroke-linecap="round">${sides(c).map((x,j)=>{if(x.state==="na")return "";const y=j?23:7,n=reached(x);return `<path stroke="#bfae8d" d="M6 ${y}H78"/>${n?`<path stroke="${RCOL[x.k]}" d="M6 ${y}H${E[n]}"/>`:""}`}).join("")}</g></svg>`}
+function ticketHtml(x){
+  if(x.kind==="antrag")return `<div class="tk-top"><b class="tk-t">Antragsnummer eintragen</b><span class="tk-m">Beihilfe, eingereicht am ${dfmt(x.date)}</span></div><div class="tk-b"><p class="tk-p">${x.list.map(i=>`${esc(title(i))} (${esc(i.patient)})`).join(", ")}</p>${antragInput(x.date,"antragsave")}</div>`;
+  if(x.kind==="plan")return `<button type="button" class="tk-top" data-plan="${esc(x.p.id)}"><b class="tk-t">${esc(planTitle(x.p))}</b><span class="tk-m">${esc(x.p.patient)} · Behandlungsplan</span></button><div class="tk-b"><p class="tk-p">Einreichen bei ${["pkv","bh"].filter(k=>planSide(x.p,k).state==="todo").map(SN).join(" und ")}</p><button type="button" class="btn primary tk-go" data-plan="${esc(x.p.id)}">Plan öffnen</button></div>`;
+  const {i,c}=x,key=x.t?taskKey(x.t):"pay";let note="",lab;
+  if(x.kind==="pay"){lab=`${eur(c.open)} bezahlen`;const w=sides(c).filter(z=>z.state==="wait"||z.moneyOpen).map(z=>SN(z.k));if(w.length)note=`Das Geld von ${w.join(" und ")} fehlt noch. Bezahlen vermeidet eine Mahnung${S.settings.konto?", dein Unterkonto reicht":""}.`}
+  else if(x.kind==="submit"){const w=sides(c).filter(z=>z.state==="todo").map(z=>SN(z.k));lab=w.length===2?"Einreichen":`Bei ${w[0]} einreichen`;if(c.bh.state==="todo"&&eheNeeded(i))note="Formular Ehepartner/in mitschicken."}
+  else{lab="Jetzt klären";note=taskLine(i,c,x.t)}
+  return `<button type="button" class="tk-top" data-open="${esc(i.id)}"><span class="tk-r"><b class="tk-t">${esc(title(i))}</b><b class="tk-t tk-a">${eur(c.amount)}</b></span><span class="tk-m">${esc(i.patient)}${i.invoiceDate?` · Rechnung vom ${dfmt(i.invoiceDate)}`:""}${c.unpaid&&c.due?` · <span class="${c.overdue||c.dueSoon?"warn":""}">${dueShort(c)}</span>`:""}</span></button>
+    <div class="tk-b">${routeSvg(c,routeNow(x),{apo:isApo(i)})}${note?`<p class="tk-p">${esc(note)}</p>`:""}<button type="button" class="btn primary tk-go" data-act="stackgo" data-id="${esc(i.id)}" data-key="${esc(key)}">${esc(lab)}</button></div>`}
 function homeHtml(rows){
-  const tasks=homeTasks(rows),m=moneyModel(rows),AG=antragGroups(rows);
-  const W=[...m.way.values()],wSum=tot(W),inSum=wSum+tot([...m.req.values()]);
-  let h=`<section class="h-sec"><h2>Was muss ich tun?</h2>`;
-  if(AG.length)h+=`<div class="h-box">${AG.map(([d,list])=>`<div class="h-task antrag"><span class="t"><b>Antragsnummer eintragen</b><span>Beihilfe vom ${dfmt(d)} · ${list.map(x=>esc(title(x).split(" (")[0])+" ("+esc(x.patient)+")").join(", ")}</span></span>${antragInput(d,"antragsave")}</div>`).join("")}</div>`;
-  const PT=planTasksHtml();h+=PT;
-  if(tasks.length)h+=`<div class="h-box">${tasks.map(x=>`<button type="button" class="h-task h-row" data-open="${esc(x.i.id)}">${ini(x.i.patient)}<span class="t"><b>${esc(title(x.i))}</b><span${x.warn?' class="warn"':""}>${esc(x.i.patient)} · ${esc(x.sub)}</span></span>${CHEV}</button>`).join("")}</div>`;
-  else if(!AG.length&&!PT)h+=`<div class="h-box"><div class="h-task"><span class="t"><b>Nichts zu tun</b><span>Alles wartet auf andere oder ist erledigt.</span></span></div></div>`;
-  if(tasks.filter(x=>x.t.t==="einreichen").length>1)h+=`<button type="button" class="h-more" data-act="selstart">Mehrere als eingereicht markieren</button>`;
-  h+=`</section><section class="h-sec"><h2>Wo steht mein Geld?</h2><div class="h-money">`;
-  const line=(f,l,v,s,cls="")=>`<button type="button" class="h-mrow" data-act="ovopen" data-f="${f}"><span class="l"><b>${l}</b><span${cls?` class="${cls}"`:""}>${s}</span></span><span class="a">${eur(v)}</span>${CHEV}</button>`;
-  h+=line("in","Kommt rein",inSum,inSum<=0.004?"nichts offen":wSum>0.004?`${eur(wSum)} mit Bescheid, Rest geschätzt`:"Bescheid fehlt noch · geschätzt");
-  for(const g of W)if(g.bid)h+=`<div class="h-hi"><div><b>${esc(g.lab)}</b><span>${g.items.length} Rechnung${g.items.length>1?"en":""} · ${eur(g.amt)}${g.total&&g.total-g.amt>0.004?` <span style="opacity:.75">(Korrektur, gesamt ${eur(g.total)})</span>`:""}</span></div><button type="button" class="btn go" data-act="bmoney" data-bid="${esc(g.bid)}">Geld ist da</button></div>`;
-  h+=line("you","Wartet auf dich",tot(m.you),m.you.length?"kommt, wenn du handelst":"nichts offen");
-  if(tot(m.old)>0.004)h+=line("old","Geld prüfen",tot(m.old),"Bescheid älter als 3 Wochen, Eingang nie bestätigt","warn");
-  h+=`</div></section>`;
-  return h;
-}
+  const st=stackItems(rows),n=st.length-1;
+  let h=`<section class="h-sec stack"><div class="st-h"><h2>Du bist dran</h2>${n>0?`<button type="button" class="h-more" data-act="stackall" aria-expanded="${!!S.stackShow}">${S.stackShow?"Stapel zuklappen":`noch ${n} im Stapel`}</button>`:""}</div>`;
+  if(!st.length)h+=`<div class="ticket"><div class="tk-top"><b class="tk-t">Alles erledigt</b><span class="tk-m">Du musst gerade nichts tun.</span></div></div>`;
+  else{h+=`${n>1?`<div class="st-l st-2"></div>`:""}${n>0?`<div class="st-l st-1"></div>`:""}<div class="ticket">${ticketHtml(st[0])}</div>`;
+    if(S.stackShow&&n>0)h+=`<div class="u-list">${st.slice(1).map(x=>`<button type="button" class="u-row" data-act="stacktop" data-key="${esc(x.key)}"><span class="u-t"><b>${esc(stackTitle(x))}</b><span>${esc(stackSub(x))}</span></span>${x.c?`<span class="u-a">${eur(x.kind==="pay"?x.c.open:x.c.amount)}</span>`:""}</button>`).join("")}</div>`;
+    if(st.filter(x=>x.c?.step==="einreichen").length>1)h+=`<button type="button" class="h-more" data-act="selstart">Mehrere als eingereicht markieren</button>`}
+  return h+`</section>`+unterwegsHtml(rows,new Set(st.filter(x=>x.i).map(x=>x.i.id)))}
+/* ---- Unterwegs: wartet auf AXA oder Beihilfe ---- */
+const U_MAX=6;
+function unterwegsHtml(rows,inStack){
+  const m=moneyModel(rows),oldG=new Map();
+  for(const x of m.old){const g=oldG.get(x.bid)||{bid:x.bid,lab:x.sub,amt:0,items:[],old:true};g.amt=r2(g.amt+x.amt);g.items.push(x);oldG.set(x.bid,g)}
+  let h=`<section class="h-sec"><h2>Unterwegs</h2>`,any=false;
+  const money=[...oldG.values(),...m.way.values()];
+  if(money.length){any=true;h+=`<div class="u-list">${money.map(g=>`<div class="u-row"><button type="button" class="u-t" data-bid="${esc(g.bid)}"><b>${esc(SN(S.besch.find(b=>b.id===g.bid)?.k))} · ${eur(g.amt)}</b><span>Bescheid vom ${dfmt(S.besch.find(b=>b.id===g.bid)?.date)} · ${g.items.length===1?esc(title(g.items[0].i)):g.items.length+" Rechnungen"}${g.total&&g.total-g.amt>0.004?` · Korrektur, gesamt ${eur(g.total)}`:""}</span>${g.old?`<span class="warn">Älter als 3 Wochen, bitte im Konto prüfen</span>`:""}</button><button type="button" class="btn primary" data-act="bmoney" data-bid="${esc(g.bid)}">Geld ist da</button></div>`).join("")}</div>`}
+  const w=rows.filter(r=>r.c.step==="bescheid"&&!inStack.has(r.i.id)).map(r=>({...r,d:sides(r.c).filter(x=>x.state==="wait").map(x=>x.s.submitted).sort()[0]||""})).sort((a,b)=>a.d.localeCompare(b.d));
+  const ob=rows.filter(r=>r.c.objOpen&&!inStack.has(r.i.id)&&r.c.step!=="bescheid");
+  const row=({i,c,d},t)=>`<button type="button" class="u-row" data-open="${esc(i.id)}"><span class="u-t"><b>${esc(title(i))}</b><span>${esc(i.patient)} · ${t}${d?`, seit ${dfmt(d).slice(0,6)}`:""}</span>${c.overdue||c.dueSoon?`<span class="warn">${dueShort(c)}, Unterkonto reicht nicht</span>`:""}</span>${routeMini(c)}</button>`;
+  if(w.length||ob.length){any=true;const show=S.unterwegsAll?w:w.slice(0,U_MAX);
+    h+=`<div class="u-list">${show.map(r=>{const k=sides(r.c).filter(x=>x.state==="wait");return row(r,k.length===2?"wartet auf beide Bescheide":`wartet auf ${SN(k[0].k)}-Bescheid`)}).join("")}${ob.map(r=>row(r,"Widerspruch läuft")).join("")}</div>`;
+    if(w.length>U_MAX)h+=`<button type="button" class="h-more" data-act="unterwegsall">${S.unterwegsAll?"Weniger anzeigen":`Alle ${w.length} anzeigen`}</button>`}
+  const pl=plansLaeuftHtml();if(pl)any=true;
+  return h+(any?pl:`<p class="status" style="margin:0 2px">Nichts unterwegs.</p>`)+`</section>`}
 /* ---- Zu tun: was ich selbst machen muss ---- */
 function zutunHtml(rows){
   let h="";
@@ -908,25 +1009,6 @@ function zutunHtml(rows){
   if(bez.length){h+=sectionHead("Arzt bezahlen",bez.length);for(const r of bez)h+=cardHtml(r,{})}
   if(kl.length){h+=sectionHead("Klären",kl.length);
     let last=null;for(const r of kl){if(r.task.t!==last){h+=`<div class="year">${esc(TASK_LABEL[r.task.t])}</div>`;last=r.task.t}h+=cardHtml(r,{task:r.task})}}
-  return h;
-}
-/* ---- Unterwegs: wartet auf AXA, Beihilfe oder Kasse; steht seit Quitt unter dem Stapel ---- */
-function unterwegsHtml(rows){return `<section class="h-sec"><h2>Unterwegs</h2>${laeuftHtml(rows)}</section>`}
-function laeuftHtml(rows){
-  let h=sectionHead("Warten auf Bescheid",rows.filter(r=>r.c.step==="bescheid").length);
-  h+=`<div class="btnrow prooftools"><button type="button" class="btn primary" data-act="proofstart" data-k="pkv">Bescheid AXA</button><button type="button" class="btn primary" data-act="proofstart" data-k="bh">Bescheid Beihilfe</button></div>`;
-  const w=rows.filter(r=>r.c.step==="bescheid");
-  if(!w.length)h+=`<div class="empty">Keine Einreichung wartet auf einen Bescheid.</div>`;
-  else{const g=new Map();for(const r of w){const d=[r.c.pkv,r.c.bh].filter(x=>x.state==="wait").map(x=>x.s.submitted).sort().pop()||"";if(!g.has(d))g.set(d,[]);g.get(d).push(r)}
-    for(const d of [...g.keys()].sort((a,b)=>b.localeCompare(a))){const list=g.get(d),ago=d?days(d,today()):null;
-      const sum=list.reduce((a,{c})=>a+(c.pkv.state==="wait"?c.pkv.expected:0)+(c.bh.state==="wait"?c.bh.expected:0),0);
-      h+=grp("w:"+d,d?"Eingereicht am "+dfmt(d):"Ohne Datum",`${ago!==null?(ago===0?"heute":`vor ${ago} Tag${ago===1?"":"en"}`)+" · ":""}${list.length} Rechnung${list.length===1?"":"en"}`,eur(sum),list.map(r=>cardHtml(r,{})).join(""))}}
-  // v99: Bescheid da, Geld fehlt noch – auch wenn der Arzt schon bezahlt ist
-  const gm=rows.filter(r=>r.c.step==="geld").sort((a,b)=>(a.i.invoiceDate||"").localeCompare(b.i.invoiceDate||""));
-  if(gm.length){h+=sectionHead("Warten auf Geld",gm.length);for(const r of gm)h+=cardHtml(r,{})}
-  const ob=rows.filter(r=>r.c.objOpen);
-  if(ob.length){h+=sectionHead("Widerspruch läuft",ob.length);for(const r of ob)h+=cardHtml(r,{})}
-  h+=plansLaeuftHtml();
   return h;
 }
 // Ein Bescheid als Karte: Datum, Summe, Rechnungen, Geld-Knopf
@@ -975,8 +1057,7 @@ function kontoHtml(){
     ${S.kontoEdit?"":`<div class="btnrow"><button type="button" class="btn" data-act="csvpick">Kontoauszug einlesen (CSV)</button><button type="button" class="h-more" data-act="kontoedit">Stand abgleichen</button></div>`}</div>`;
   // v97: zu überweisen – fällige oder bald fällige Rechnungen (Warnfrist aus den Einstellungen), nach Fälligkeit,
   // nur so viele, wie das Unterkonto deckt. Unabhängig davon, ob die Erstattung schon da ist (Mahnung vermeiden).
-  const due=S.inv.map(i=>({i,c:calc(i)})).filter(x=>x.c.unpaid&&(x.c.overdue||x.c.dueSoon)).sort((a,b)=>a.c.due.localeCompare(b.c.due));
-  let left=st;const pay=[],skip=[];for(const x of due){if(x.c.open<=left+0.004){pay.push(x);left=r2(left-x.c.open)}else skip.push(x)}
+  const {due,pay,skip,left}=payable();
   const wd=+S.settings.warnDays||7;
   h+=`</section><section class="h-sec"><h2>Zu überweisen</h2><div class="h-box">`;
   if(!due.length)h+=`<div class="h-task"><span class="t"><b>Nichts fällig</b><span>In den nächsten ${wd} Tagen ist keine Arztrechnung fällig.</span></span></div>`;
@@ -1122,7 +1203,7 @@ function moneyModel(rows){
     for(const x of [c.bh,c.pkv]){const n=SN(x.k);
       if(x.state==="wait")add(req,x.k+"|"+x.s.submitted,`${n}, eingereicht am ${dfmt(x.s.submitted)}`,"Bescheid fehlt noch · Betrag geschätzt",i,x.expected);
       else if(x.state==="todo")you.push({i,amt:x.expected,sub:`bei ${n} einreichen`});
-      else if(x.moneyOpen)for(const p of x.parts){if((p.b.date||"")<lim)old.push({i,amt:p.amt,sub:`${n}-Bescheid vom ${dfmt(p.b.date)}`});
+      else if(x.moneyOpen)for(const p of x.parts){if((p.b.date||"")<lim)old.push({i,amt:p.amt,sub:`${n}-Bescheid vom ${dfmt(p.b.date)}`,bid:p.b.id});
         else add(way,p.b.id,`${n}-Bescheid vom ${dfmt(p.b.date)}`,"kommt in den nächsten Tagen",i,p.amt,p.b.id)}
       if(x.cutOpen&&["ehe","original"].includes(x.reason))you.push({i,amt:x.diff,sub:TASK_LABEL[REASON_TASK[x.reason]]})}}
   // Korrektur-Bescheid: nie mehr als der Auszahlungsbetrag; Gesamtbetrag für die Anzeige merken
@@ -1239,6 +1320,10 @@ document.addEventListener("click",e=>{
     if(act==="proofstart")return startProof(a.dataset.k);
     if(act==="bmoney")return moneyIn(a.dataset.bid);
     if(act==="settings")return openSettings();
+    if(act==="stackgo"){S.stackTop=null;return openView(a.dataset.id,a.dataset.key)}
+    if(act==="stackall"){S.stackShow=!S.stackShow;return render()}
+    if(act==="stacktop"){S.stackTop=a.dataset.key;S.stackShow=false;render();window.scrollTo({top:0,behavior:"smooth"});return}
+    if(act==="unterwegsall"){S.unterwegsAll=!S.unterwegsAll;return render()}
     if(act==="ovopen")return overviewSheet(a.dataset.f||"in");
     if(act==="kontosave")return kontoSave();
     if(act==="csvpick"){$("#pickCsv").value="";return $("#pickCsv").click()}
@@ -1344,7 +1429,7 @@ async function moneyIn(bid){
   const b=S.besch.find(x=>x.id===bid);if(!b)return;
   const nb=structuredClone(b);nb.moneyIn=today();nb.moneyInAt=nowIso();await saveBescheid(nb);
   const pay=b.items.map(it=>S.inv.find(x=>x.id===it.invId)).filter(i=>i&&calc(i).step==="bezahlen").length,n=b.items.length;
-  toast(`${SN(b.k)}: Geld da${n>1?` (gilt für alle ${n} Rechnungen dieses Bescheids)`:""}.`+(pay?` ${pay} Rechnung${pay===1?"":"en"} jetzt unter „Zu tun“ bezahlen.`:""));
+  toast(`${SN(b.k)}: Geld da${n>1?` (gilt für alle ${n} Rechnungen dieses Bescheids)`:""}.`+(pay?` ${pay} Rechnung${pay===1?"":"en"} jetzt im Stapel zum Bezahlen.`:""));
 }
 
 /* ================= Ansicht einer Rechnung ================= */
@@ -1954,16 +2039,12 @@ function planRow(p){
   const n=planInvoices(p).length;
   return `<button type="button" class="h-task h-row" data-plan="${esc(p.id)}">${ini(p.patient)}<span class="t"><b>${esc(planTitle(p))}</b><span>${esc(p.patient)} · ${eur(p.amount)}${st?" · "+esc(st):""}${n?` · ${n} Rechnung${n===1?"":"en"}`:""}</span></span>${CHEV}</button>`;
 }
-function planTasksHtml(){
-  const l=S.plans.filter(p=>planMine(p)&&planTodo(p));if(!l.length)return "";
-  return `<div class="h-box">${l.map(p=>`<button type="button" class="h-task h-row" data-plan="${esc(p.id)}">${ini(p.patient)}<span class="t"><b>${esc(planTitle(p))}</b><span>${esc(p.patient)} · Behandlungsplan einreichen bei ${["pkv","bh"].filter(k=>planSide(p,k).state==="todo").map(SN).join(" und ")}</span></span>${CHEV}</button>`).join("")}</div>`;
-}
 function plansLaeuftHtml(){
   const mine=S.plans.filter(planMine).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
-  const open=mine.filter(p=>!p.done),fin=mine.filter(p=>p.done);
+  const open=mine.filter(p=>!p.done&&!planTodo(p)),fin=mine.filter(p=>p.done);
   if(!open.length&&!fin.length)return "";
-  let h=sectionHead("Behandlungspläne",open.length);
-  h+=open.length?`<div class="h-box">${open.map(planRow).join("")}</div>`:`<div class="empty">Kein offener Plan.</div>`;
+  let h=sectionHead("Behandlungspläne",open.length||null);
+  if(open.length)h+=`<div class="h-box">${open.map(planRow).join("")}</div>`;
   if(fin.length)h+=grp("plaene-fertig","Abgeschlossene Pläne",`${fin.length}`,"",`<div class="h-box">${fin.map(planRow).join("")}</div>`,false);
   return h;
 }
