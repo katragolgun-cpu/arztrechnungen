@@ -612,6 +612,15 @@ button.u-row,button.u-t{cursor:pointer}
 .sb-pkv{box-shadow:inset 7px 0 0 #1f5c4a}.sb-bh{box-shadow:inset 7px 0 0 #c98a1b}
 .sb-pkv .sb-l,.sb-bh .sb-l{padding-left:20px}
 .search input:focus{background:var(--surface-lowest)}
+/* ===== Quitt: Fristen-Zeile und Prüfung vor dem Bezahlen ===== */
+.frist{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 12px 8px 14px;border:1px solid var(--outline-variant);border-radius:6px;background:var(--surface-low);font:inherit;color:inherit;text-align:left;cursor:pointer}
+.frist i{width:13px;height:13px;border-radius:50%;flex:none;background:#2e7d4f}
+.frist.soon i{background:#d08a00}.frist.bad i{background:var(--ziegel)}
+.frist.bad{border-color:var(--ziegel)}.frist.bad b{color:var(--error)}
+.frist>span{flex:1;min-width:0;display:flex;flex-direction:column}
+.frist b{font-weight:600}.frist span span{font-size:14px;color:var(--muted)}
+.frist .chev{width:18px;height:18px;flex:none;color:var(--muted)}
+.chk{margin:0 0 10px;padding:10px 12px;border:1px solid var(--ziegel);border-radius:6px;background:var(--error-container);color:var(--on-error-container);font-size:14.5px}
 </style>
 </head>
 <body>
@@ -930,7 +939,7 @@ function render(){
   document.body.classList.toggle("home",S.area==="zutun"&&!S.searchOpen&&!S.select);
   renderBanner();
   const n=counts(rows);
-  if(PROD&&S.loaded){const all=S.inv.reduce((a,i)=>a+calc(i).tasks.filter(t=>t.t!=="bezahlen").length,0);try{if(navigator.setAppBadge){all?navigator.setAppBadge(all):navigator.clearAppBadge()}}catch{}}
+  if(PROD&&S.loaded){const all=n.zutun;try{if(navigator.setAppBadge){all?navigator.setAppBadge(all):navigator.clearAppBadge()}}catch{}}
   const noCnt=id=>id==="archiv"||id==="konto";
   $("#bnav").innerHTML=AREAS.map(a=>{const c=noCnt(a.id)?0:n[a.id],on=!S.searchOpen&&a.id===S.area;
     return `<button type="button" data-area="${a.id}" class="${c||noCnt(a.id)?"":"zero"}" aria-current="${on}" aria-label="${esc(a.label)}${noCnt(a.id)?"":": "+c}"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${AREA_ICON[a.id]}</svg></span>${c?`<span class="n">${c}</span>`:""}<span>${esc(a.label)}</span></button>`}).join("");
@@ -972,7 +981,7 @@ const TASK_SHORT={r_ehe:"Formular Ehepartner/in nachreichen",r_doppelt:"Doppelt 
 const CHEV=`<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
 /* ================= Startseite: Stapel und Strecke (Quitt, Schritt 2) =================
    Stapel: alles, was Olgun tun kann, je Rechnung eine Karte. Oben liegt genau eine.
-   Reihenfolge: fällige Arztrechnungen, die das Unterkonto deckt · einreichen und klären · Antragsnummer · Behandlungsplan · bezahlen ohne Eile.
+   Reihenfolge: fällige Arztrechnungen (auch wenn das Unterkonto nicht reicht, sonst droht eine Mahnung) · einreichen und klären · Antragsnummer · Behandlungsplan · bezahlen ohne Eile.
    Unterwegs: alles, worauf er nur warten kann. „Geld ist da“ steht dort direkt in der Zeile (Entscheidung Olgun, 29.12.2026). */
 // Fällige oder bald fällige Rechnungen nach Fälligkeit, soweit das Unterkonto reicht. Ohne eingerichtetes Unterkonto alle.
 function payable(){
@@ -980,9 +989,9 @@ function payable(){
   let left=st;const pay=[],skip=[];for(const x of due){if(st===null)pay.push(x);else if(x.c.open<=left+0.004){pay.push(x);left=r2(left-x.c.open)}else skip.push(x)}
   return {st,left,due,pay,skip}}
 function stackItems(rows){
-  const out=[],due=new Set(payable().pay.map(x=>x.i.id));
+  const out=[],pb=payable(),due=new Set(pb.due.map(x=>x.i.id)),short=new Set(pb.skip.map(x=>x.i.id));
   for(const {i,c} of rows){
-    if(due.has(i.id)){out.push({key:"i:"+i.id,kind:"pay",i,c,ord:0,d:c.due||"9"});continue}
+    if(due.has(i.id)){out.push({key:"i:"+i.id,kind:"pay",i,c,ord:0,d:c.due||"9",short:short.has(i.id)?r2(c.open-pb.left):0});continue}
     const t=c.tasks.find(t=>t.t!=="bezahlen");
     if(t)out.push({key:"i:"+i.id,kind:t.t==="einreichen"?"submit":"clear",i,c,t,ord:1+taskOrder(t)/100,d:c.due||"9"});
     else if(c.step==="bezahlen")out.push({key:"i:"+i.id,kind:"pay",i,c,ord:4,d:c.due||"9"})}
@@ -990,6 +999,22 @@ function stackItems(rows){
   for(const p of S.plans)if(planMine(p)&&planTodo(p))out.push({key:"p:"+p.id,kind:"plan",p,ord:3,d:p.date||"9"});
   out.sort((a,b)=>a.ord-b.ord||a.d.localeCompare(b.d));
   const k=out.findIndex(x=>x.key===S.stackTop);if(k>0)out.unshift(...out.splice(k,1));
+  return out}
+// Fristen auf einen Blick: droht irgendwo eine Mahnung?
+function fristHtml(){
+  const {due,skip}=payable(),over=due.filter(x=>x.c.overdue),sum=l=>eur(r2(l.reduce((a,x)=>a+x.c.open,0))),n=l=>`${l.length} Rechnung${l.length===1?"":"en"}`;let cls="ok",t,u;
+  if(over.length){cls="bad";t=`${n(over)} überfällig · ${sum(over)}`;u="Bitte zuerst bezahlen, sonst kommt eine Mahnung."}
+  else if(due.length){cls="soon";t=`${n(due)} bald fällig · ${sum(due)}`;u=`Nächste Frist: ${dfmt(due[0].c.due).slice(0,6)}`+(S.settings.konto?skip.length?", Unterkonto reicht nicht für alle":", Unterkonto reicht":"")}
+  else{const nx=S.inv.map(i=>({i,c:calc(i)})).filter(x=>x.c.unpaid&&x.c.due).sort((a,b)=>a.c.due.localeCompare(b.c.due))[0];
+    t="Keine Mahnung in Sicht";u=nx?`Nächste Frist: ${dfmt(nx.c.due).slice(0,6)}, ${esc(title(nx.i))}`:"Alle Ärzte sind bezahlt."}
+  return `<button type="button" class="frist ${cls}" data-area="konto"><i></i><span><b>${t}</b><span>${u}</span></span>${CHEV}</button>`}
+// Vor dem Bezahlen prüfen: Gründe, warum der Betrag zu hoch oder schon bezahlt sein könnte
+function payChecks(inv,c){const out=[];
+  const d=findDuplicate(inv);
+  if(d){const dc=calc(d);out.push(`Vorsicht, vielleicht doppelt: ${title(d)} vom ${dfmt(d.invoiceDate)} über ${eur(d.amount)} ${dc.unpaid?"ist auch noch offen":`ist schon bezahlt${d.payment?.date?` (${dfmt(d.payment.date)})`:""}`}. Erst vergleichen.`)}
+  for(const x of sides(c)){if(!x.cutOpen)continue;
+    if(x.reason==="gebuehr")out.push(`${SN(x.k)} sagt, der Arzt hat ${eur(x.diff)} falsch abgerechnet. Erst klären, ob eine korrigierte Rechnung kommt.`);
+    if(x.reason==="doppelt")out.push(`${SN(x.k)} hat diese Rechnung schon einmal abgerechnet. Erst prüfen, ob du sie schon bezahlt hast.`)}
   return out}
 const sides=c=>[c.pkv,c.bh];
 const dueShort=c=>c.overdue?`überfällig seit ${dfmt(c.due).slice(0,6)}`:c.due?`fällig ${dfmt(c.due).slice(0,6)}`:"";
@@ -1039,14 +1064,14 @@ function ticketHtml(x){
   if(x.kind==="antrag")return `<div class="tk-top"><b class="tk-t">Antragsnummer eintragen</b><span class="tk-m">Beihilfe, eingereicht am ${dfmt(x.date)}</span></div><div class="tk-b"><p class="tk-p">${x.list.map(i=>`${esc(title(i))} (${esc(i.patient)})`).join(", ")}</p>${antragInput(x.date,"antragsave")}</div>`;
   if(x.kind==="plan")return `<button type="button" class="tk-top" data-plan="${esc(x.p.id)}"><b class="tk-t">${esc(planTitle(x.p))}</b><span class="tk-m">${esc(x.p.patient)} · Behandlungsplan</span></button><div class="tk-b"><p class="tk-p">Einreichen bei ${["pkv","bh"].filter(k=>planSide(x.p,k).state==="todo").map(SN).join(" und ")}</p><button type="button" class="btn primary tk-go" data-plan="${esc(x.p.id)}">Plan öffnen</button></div>`;
   const {i,c}=x,key=x.t?taskKey(x.t):"pay";let note="",lab;
-  if(x.kind==="pay"){lab=`${eur(c.open)} bezahlen`;const w=sides(c).filter(z=>z.state==="wait"||z.moneyOpen).map(z=>SN(z.k));if(w.length)note=`Das Geld von ${w.join(" und ")} fehlt noch. Bezahlen vermeidet eine Mahnung${S.settings.konto?", dein Unterkonto reicht":""}.`}
+  if(x.kind==="pay"){lab=`${eur(c.open)} bezahlen`;const w=sides(c).filter(z=>z.state==="wait"||z.moneyOpen).map(z=>SN(z.k));const chk=payChecks(i,c);if(chk.length)note=chk[0];else if(x.short>0.004)note=`Dein Unterkonto reicht nicht, es fehlen ${eur(x.short)}. Vom Girokonto bezahlen oder beim Arzt um Aufschub bitten.`;else if(w.length)note=`Das Geld von ${w.join(" und ")} fehlt noch. Bezahlen vermeidet eine Mahnung${S.settings.konto?", dein Unterkonto reicht":""}.`}
   else if(x.kind==="submit"){const w=sides(c).filter(z=>z.state==="todo").map(z=>SN(z.k));lab=w.length===2?"Einreichen":`Bei ${w[0]} einreichen`;if(c.bh.state==="todo"&&eheNeeded(i))note="Formular Ehepartner/in mitschicken."}
   else{lab="Jetzt klären";note=taskLine(i,c,x.t)}
   return `<button type="button" class="tk-top" data-open="${esc(i.id)}"><span class="tk-r"><b class="tk-t">${esc(title(i))}</b><b class="tk-t tk-a">${eur(c.amount)}</b></span><span class="tk-m">${esc(i.patient)}${i.invoiceDate?` · Rechnung vom ${dfmt(i.invoiceDate)}`:""}${c.unpaid&&c.due?` · <span class="${c.overdue||c.dueSoon?"warn":""}">${dueShort(c)}</span>`:""}</span></button>
     <div class="tk-b">${routeSvg(c,routeNow(x),{apo:isApo(i)})}${note?`<p class="tk-p">${esc(note)}</p>`:""}<button type="button" class="btn primary tk-go" data-act="stackgo" data-id="${esc(i.id)}" data-key="${esc(key)}">${esc(lab)}</button></div>`}
 function homeHtml(rows){
   const st=stackItems(rows),n=st.length-1;
-  let h=`<section class="h-sec stack"><div class="st-h"><h2>Du bist dran</h2>${n>0?`<button type="button" class="h-more" data-act="stackall" aria-expanded="${!!S.stackShow}">${S.stackShow?"Stapel zuklappen":`noch ${n} im Stapel`}</button>`:""}</div>`;
+  let h=fristHtml()+`<section class="h-sec stack"><div class="st-h"><h2>Du bist dran</h2>${n>0?`<button type="button" class="h-more" data-act="stackall" aria-expanded="${!!S.stackShow}">${S.stackShow?"Stapel zuklappen":`noch ${n} im Stapel`}</button>`:""}</div>`;
   if(!st.length)h+=`<div class="ticket"><div class="tk-top"><b class="tk-t">Alles erledigt</b><span class="tk-m">Du musst gerade nichts tun.</span></div></div>`;
   else{h+=`${n>1?`<div class="st-l st-2"></div>`:""}${n>0?`<div class="st-l st-1"></div>`:""}<div class="ticket">${ticketHtml(st[0])}</div>`;
     if(S.stackShow&&n>0)h+=`<div class="u-list">${st.slice(1).map(x=>`<button type="button" class="u-row" data-act="stacktop" data-key="${esc(x.key)}"><span class="u-t"><b>${esc(stackTitle(x))}</b><span>${esc(stackSub(x))}</span></span>${x.c?`<span class="u-a">${eur(x.kind==="pay"?x.c.open:x.c.amount)}</span>`:""}</button>`).join("")}</div>`;
@@ -1062,7 +1087,7 @@ function unterwegsHtml(rows,inStack){
   if(money.length){any=true;h+=`<div class="u-list">${money.map(g=>`<div class="u-row"><button type="button" class="u-t" data-bid="${esc(g.bid)}"><b>${esc(SN(S.besch.find(b=>b.id===g.bid)?.k))} · ${eur(g.amt)}</b><span>Bescheid vom ${dfmt(S.besch.find(b=>b.id===g.bid)?.date)} · ${g.items.length===1?esc(title(g.items[0].i)):g.items.length+" Rechnungen"}${g.total&&g.total-g.amt>0.004?` · Korrektur, gesamt ${eur(g.total)}`:""}</span>${g.old?`<span class="warn">Älter als 3 Wochen, bitte im Konto prüfen</span>`:""}</button><button type="button" class="btn primary" data-act="bmoney" data-bid="${esc(g.bid)}">Geld ist da</button></div>`).join("")}</div>`}
   const w=rows.filter(r=>r.c.step==="bescheid"&&!inStack.has(r.i.id)).map(r=>({...r,d:sides(r.c).filter(x=>x.state==="wait").map(x=>x.s.submitted).sort()[0]||""})).sort((a,b)=>a.d.localeCompare(b.d));
   const ob=rows.filter(r=>r.c.objOpen&&!inStack.has(r.i.id)&&r.c.step!=="bescheid");
-  const row=({i,c,d},t)=>`<button type="button" class="u-row" data-open="${esc(i.id)}"><span class="u-t"><b>${esc(title(i))}</b><span>${esc(i.patient)} · ${t}${d?`, seit ${dfmt(d).slice(0,6)}`:""}</span>${c.overdue||c.dueSoon?`<span class="warn">${dueShort(c)}, Unterkonto reicht nicht</span>`:""}</span>${routeMini(c)}</button>`;
+  const row=({i,c,d},t)=>`<button type="button" class="u-row" data-open="${esc(i.id)}"><span class="u-t"><b>${esc(title(i))}</b><span>${esc(i.patient)} · ${t}${d?`, seit ${dfmt(d).slice(0,6)}`:""}</span></span>${routeMini(c)}</button>`;
   if(w.length||ob.length){any=true;const show=S.unterwegsAll?w:w.slice(0,U_MAX);
     h+=`<div class="u-list">${show.map(r=>{const k=sides(r.c).filter(x=>x.state==="wait");return row(r,k.length===2?"wartet auf beide Bescheide":`wartet auf ${SN(k[0].k)}-Bescheid`)}).join("")}${ob.map(r=>row(r,"Widerspruch läuft")).join("")}</div>`;
     if(w.length>U_MAX)h+=`<button type="button" class="h-more" data-act="unterwegsall">${S.unterwegsAll?"Weniger anzeigen":`Alle ${w.length} anzeigen`}</button>`}
@@ -1122,7 +1147,7 @@ function kontoHtml(){
   const row=({i,c},btn)=>`<div class="u-row"><button type="button" class="u-t" data-open="${esc(i.id)}"><b>${esc(title(i))}</b><span>${esc(i.patient)} · ${c.overdue||c.dueSoon?`<span class="warn">${dueShort(c)}</span>`:dueShort(c)||"ohne Fälligkeit"}</span></button><span class="u-a">${eur(c.open)}</span>${btn?`<button type="button" class="btn primary" data-openpay="${esc(i.id)}">Bezahlen</button>`:""}</div>`;
   h+=`</section><section class="h-sec"><h2>Davon jetzt bezahlen</h2><div class="u-list">`;
   h+=pay.length?pay.map(x=>row(x,true)).join(""):`<p class="status" style="margin:0 2px">${due.length?"Das Unterkonto reicht gerade für keine fällige Rechnung.":`In den nächsten ${wd} Tagen ist nichts fällig.`}</p>`;
-  if(skip.length)h+=`<p class="status k-no">Dafür reicht das Unterkonto nicht:</p>${skip.map(x=>row(x,false)).join("")}`;
+  if(skip.length)h+=`<p class="status k-no">Dafür reicht das Unterkonto nicht. Vom Girokonto bezahlen oder um Aufschub bitten:</p>${skip.map(x=>row(x,true)).join("")}`;
   h+=`</div></section>`;
   // Kommt noch rein: je Seite, mit Bescheid sicher, ohne Bescheid geschätzt
   const m=moneyModel(S.inv.map(i=>({i,c:calc(i)}))),sum={pkv:{b:0,r:0},bh:{b:0,r:0}},kOf=bid=>S.besch.find(b=>b.id===bid)?.k||"pkv";
@@ -1616,7 +1641,8 @@ function payData(inv,c){
 function paySection(inv,c){
   const p=payData(inv,c),canQr=!!(p.iban&&p.name&&p.amount>0),sent=!!S.edit.giroSent;
   const row=(k,label,val)=>`<span class="k">${label}</span><span class="v">${esc(val)||"–"}</span>${val?`<button type="button" class="btn" data-act="copy" data-k="${k}">Kopieren</button>`:"<span></span>"}`;
-  return P(`${eur(p.amount)} an ${esc(p.name||"den Arzt")} überweisen.${canQr?" Der QR-Code geht an die Banking-App, dort nur noch bestätigen.":""}`)
+  const chk=payChecks(inv,c);
+  return chk.map(t=>`<p class="chk">${esc(t)}</p>`).join("")+P(`${eur(p.amount)} an ${esc(p.name||"den Arzt")} überweisen.${canQr?" Der QR-Code geht an die Banking-App, dort nur noch bestätigen.":""}`)
     +(p.iban?"":P(`<span style="color:var(--bad)">Die IBAN fehlt. Oben rechts im Menü über „Bearbeiten“ eintragen.</span>`))
     +`<div class="btnrow">${canQr?`<button type="button" class="btn ${sent?"":"primary"}" data-act="giroshare">QR-Code an Banking-App senden</button>`:""}
       <button type="button" class="btn ${sent||!canQr?"primary":""}" data-act="paid">Heute bezahlt</button></div>
@@ -1854,7 +1880,8 @@ async function viewClick(e){
       if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:f.name});S.edit.giroSent=true}catch{}}
       else{const u=URL.createObjectURL(bl);const a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);S.edit.giroSent=true}
       }catch{toast("QR-Code konnte nicht erstellt werden")}return again()}
-    case "paid":inv.payment={date:today(),at:nowIso(),amount:r2((+inv.amount||0)+(+inv.fee||0))};S.edit.showPay=false;await saveInvoice(inv);toast("Als bezahlt markiert");return again();
+    case "paid":inv.payment={...(inv.payment||{}),date:today(),at:nowIso(),amount:r2((+inv.payment?.amount||0)+calc(inv).open)}; // nur den offenen Rest: Direktzahlung der Versicherung nicht mitzählen
+      S.edit.showPay=false;await saveInvoice(inv);toast("Als bezahlt markiert");return again();
     case "paysec":S.edit.showPay=true;again();$(".nextstep")?.scrollIntoView({block:"start"});return;
     case "copy":{const p=payData(inv,calc(inv));let v=p[k];if(k==="amount")v=p.amount.toFixed(2).replace(".",",");try{await navigator.clipboard.writeText(String(v));toast("Kopiert: "+v)}catch{toast(String(v))}return}
     case "opendoc":return openRef(inv.doc);
