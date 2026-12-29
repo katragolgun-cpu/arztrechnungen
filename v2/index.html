@@ -842,8 +842,8 @@ function welcomeHtml(){
     Die App liest deine bisherigen Rechnungen und Bescheide aus Drive und wandelt sie um. Die bisherige Datendatei bleibt als Sicherung liegen.
     <div class="btnrow" style="margin-top:12px">${tokenValid()?`<button type="button" class="btn primary" data-act="importstart">Daten übernehmen</button>`:`<button type="button" class="btn primary" data-act="connect">Mit Google Drive verbinden</button>`}</div></div>`
   :`<div class="empty" style="text-align:left"><b>Quitt zum Testen</b><br>
-    Holt eine Kopie deiner Rechnungen aus Drive. Du kannst alles antippen und ändern, es bleibt auf diesem Gerät. Die echte App und Drive bleiben unverändert.
-    <div class="btnrow" style="margin-top:12px"><button type="button" class="btn primary" data-act="testload">${tokenValid()?"Kopie holen":"Bei Google anmelden und Kopie holen"}</button></div></div>`;
+    Holt eine Kopie deiner Rechnungen aus Drive und nutzt dafür die Google-Anmeldung der echten App. Du kannst alles antippen und ändern, es bleibt auf diesem Gerät. Die echte App und Drive bleiben unverändert.
+    <div class="btnrow" style="margin-top:12px">${tokenValid()?"":`<a class="btn primary" href="../" target="_blank" rel="noopener">1. Echte App öffnen und anmelden</a>`}<button type="button" class="btn${tokenValid()?" primary":""}" data-act="testload">${tokenValid()?"Kopie holen":"2. Kopie holen"}</button></div></div>`;
 }
 function searchHtml(rows){
   const q=S.q.trim();const list=(q?rows.filter(r=>matchQ(r.i,q)):rows).sort((a,b)=>(b.i.invoiceDate||"").localeCompare(a.i.invoiceDate||""));
@@ -3316,6 +3316,7 @@ const tokenSource=()=>tokenValid()?G.src:null;
 const REDIRECT_URI=new URL("./",location.href).href;
 function glog(msg){try{const l=JSON.parse(LS.get("glog")||"[]");l.push(new Date().toLocaleTimeString("de-DE")+" "+msg);LS.set("glog",JSON.stringify(l.slice(-15)))}catch{}}
 function connectDrive(){
+  if(!PROD){toast("Bitte in der echten App bei Google anmelden.");return}
   const state=uid();LS.set("gstate",state);
   const p=new URLSearchParams({client_id:GOOGLE_CLIENT_ID,redirect_uri:REDIRECT_URI,response_type:"token",scope:DRIVE_SCOPE,include_granted_scopes:"true",state});
   location.href="https://accounts.google.com/o/oauth2/v2/auth?"+p.toString();
@@ -3474,7 +3475,7 @@ async function uploadRef(ref,parts,name){
 /* Testversion: Kopie der echten Daten holen (nur lesen). Ersetzt die Kopie auf diesem Gerät. */
 async function testLoad(){
   if(PROD||G.busy)return;
-  if(!tokenValid())return connectDrive();
+  if(!tokenValid()){toast("Keine gültige Anmeldung. Bitte zuerst in der echten App bei Google anmelden, dann hierher zurück.");return} // /v2/ ist bei Google nicht als Anmeldeadresse freigegeben
   G.busy=true;G.err=null;render();updateChip();let msg;
   try{
     const r=await (await gfetch(`${API}?q=${q(`name='${DATA_NAME}' and trashed=false`)}&fields=files(id,modifiedTime)&orderBy=modifiedTime desc&spaces=drive`)).json();
@@ -3485,7 +3486,7 @@ async function testLoad(){
     S.inv=d.invoices;S.besch=d.bescheide;S.plans=d.plans||[];S.deleted=d.deleted||{};await dbPut("meta",{key:"deleted",items:S.deleted});
     S.settings={...DEFAULT_SETTINGS,...(d.settings||{}),driveLinked:true,importedAt:nowIso()};await dbPut("meta",{key:"settings",...S.settings});
     reindex();G.last=new Date();G.dirty=false;msg=`Kopie geholt: ${S.inv.length} Rechnungen, ${S.besch.length} Bescheide`;glog(msg);
-  }catch(e){G.err=e.code==="auth"?"auth":"fail";msg=e.code==="auth"?"Anmeldung abgelaufen. Bitte neu anmelden.":"Kopie nicht geholt: "+e.message;glog(msg)}
+  }catch(e){G.err=e.code==="auth"?"auth":"fail";msg=e.code==="auth"?"Anmeldung abgelaufen. Bitte in der echten App neu anmelden.":"Kopie nicht geholt: "+e.message;glog(msg)}
   finally{G.busy=false;updateChip();render();toast(msg)}
 }
 async function syncNow(){
