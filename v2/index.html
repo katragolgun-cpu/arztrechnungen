@@ -516,7 +516,7 @@ body{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 button.tk-top{cursor:pointer}
 .tk-r{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .tk-t{font:600 21px/1.2 var(--f-kopf);font-variant-numeric:lining-nums;min-width:0;overflow-wrap:anywhere}
-.tk-a{white-space:nowrap;flex:none;font-variant-numeric:lining-nums tabular-nums}
+.tk-a,.vt .tk-a{font:700 20px/1.25 var(--f-ui);white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
 .tk-m{font-size:14px;color:var(--muted)}
 .tk-m .warn,.u-t .warn{color:var(--error);font-weight:600}
 .tk-b{position:relative;padding:16px 18px 18px}
@@ -543,6 +543,75 @@ button.u-row,button.u-t{cursor:pointer}
 .u-a{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .u-row .btn{flex:none}
 .rmini{flex:none;width:84px;height:30px}
+/* ===== Quitt (Schritt 3): geöffnete Rechnung als ganze Seite ===== */
+.sheet.page{height:100%;max-height:100%;border-radius:0;background:var(--bg)}
+.page .sheet-head{display:flex;flex-wrap:nowrap;background:var(--bg);padding:calc(4px + env(safe-area-inset-top,0px)) 0 4px;margin:0 -12px}
+.page .sheet-head::before{display:none}
+.page .sheet-head h2{order:1;flex:1;text-align:center;font-size:21px}
+.page .sheet-head .btnrow{display:contents}
+.page .sheet-head .iconbtn:last-child{order:2}
+.page .iconbtn{background:none;color:var(--on-surface);border-radius:50%}
+.page .iconbtn svg{width:24px;height:24px}.page .dots{stroke-width:3.2}
+.vmenu{position:fixed;bottom:auto;top:calc(58px + env(safe-area-inset-top,0px));right:max(12px,calc(50vw - 368px));left:auto;margin:0;z-index:5;transform-origin:100% 0}
+.vmenu button{min-height:48px;width:100%}
+.sheet.page{position:relative}
+.vt .tk-t{font-size:23px}
+.tk-due{margin-top:2px;color:var(--ink)}
+.tk-due b{font-weight:600}.tk-due .warn{color:var(--error)}
+.route .dat{fill:var(--ink);font-weight:600}
+.tk-an{margin:0 0 14px}
+.tk-quitt{margin:4px 0 0;text-align:center;font:600 22px/1.2 var(--f-kopf);color:var(--primary)}
+.vt .nextstep .btnrow .btn{flex:1 1 auto;min-height:48px;font-size:15px}
+.v-sec{margin-top:22px}
+.v-sec h3,.v-fold h3{font:600 19px/1.3 var(--f-kopf);margin:0;color:var(--ink)}
+.b-row svg{width:22px;height:22px;flex:none;color:var(--primary)}
+.u-d{font-size:14px;color:var(--muted);white-space:nowrap}
+.v-fold{margin-top:6px;border-bottom:1px solid var(--outline-variant)}
+.v-fold>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:56px;cursor:pointer}
+.v-fold>summary::-webkit-details-marker{display:none}
+.v-fold>summary h3{flex:1}
+.v-fold>summary span{font-size:14px;color:var(--muted)}
+.v-fold>summary::after{content:"";width:8px;height:8px;margin:0 6px 4px 2px;border:solid var(--primary);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.v-fold[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+.v-fold[open]{padding-bottom:14px}
+/* ===== Quitt (Schritt 4): Konto ===== */
+.kt{background:var(--primary);border-color:var(--primary);color:#fffaf0}
+.kt .tk-m{color:#d5e5de}
+.kt-v{font:700 36px/1.2 var(--f-ui);font-variant-numeric:tabular-nums}
+.kt .tk-b{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:14px 18px;color:#d5e5de}
+.kt .tk-b b{color:#fffaf0;font-weight:600;white-space:nowrap}
+.kt .tk-b::before{border-color:#7fa798}
+.kt .tk-top::before,.kt .tk-top::after{border-color:var(--bg)!important}
+.kt-n{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--muted);margin:0 2px}
+.kt-n .h-more{align-self:auto;min-height:44px}
+.bar{width:7px;height:36px;border-radius:4px;flex:none;background:var(--outline)}
+.bar.pkv{background:#1f5c4a}.bar.bh{background:#c98a1b}.bar.bad{background:var(--ziegel)}
+.u-a.plus{color:var(--primary)}
+.u-line{border-top:1px solid var(--outline-variant)}
+.u-row .chev{width:18px;height:18px;flex:none;color:var(--muted);transform:rotate(90deg);transition:transform .2s}
+.u-row[aria-expanded="true"] .chev{transform:rotate(-90deg)}
+.k-no{margin:14px 2px 0;color:var(--error)}
+.h-box input[type=checkbox]{width:20px;height:20px;flex:none;padding:0}
+/* ===== Quitt (Schritt 5): Archiv ===== */
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--primary);border-radius:6px;overflow:hidden;margin-top:4px}
+.seg button{border:0;background:none;color:var(--primary);font:600 15px var(--f-ui);min-height:46px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--primary);color:#fffaf0}
+.a-y{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;border:0;background:none;font:inherit;color:inherit;text-align:left;padding:0 2px;cursor:pointer}
+.a-year+.a-year{border-top:1px solid var(--outline-variant)}
+.a-y h2{flex:1;margin:0;font:700 20px/1.2 var(--f-ui)}
+.a-y span{font-size:14px;color:var(--muted)}
+.a-y .chev{width:20px;height:20px;transform:rotate(90deg)}.a-y[aria-expanded="true"] .chev{transform:rotate(-90deg)}
+.a-year h3{font:600 17px/1.3 var(--f-kopf);margin:14px 2px 8px}.a-y+h3{margin-top:0}
+.stub{display:flex;align-items:stretch;width:100%;min-height:62px;margin:0 0 8px;padding:0;background:var(--surface-lowest);border:1px solid var(--outline-variant);border-radius:5px;font:inherit;color:inherit;text-align:left;cursor:pointer;overflow:hidden}
+.stub:active{background:var(--surface-low)}
+.sb-l{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:9px 12px 9px 14px}
+.sb-l b{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-l span{font-size:14px;color:var(--muted)}.sb-l .warn{color:var(--error);font-weight:600}
+.sb-r{flex:none;min-width:118px;display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:0 12px;border-left:2px dashed var(--outline-variant);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sb-r i{width:13px;height:13px;border-radius:50%;background:var(--bg);border:1px solid var(--outline-variant)}
+.sb-pkv{box-shadow:inset 7px 0 0 #1f5c4a}.sb-bh{box-shadow:inset 7px 0 0 #c98a1b}
+.sb-pkv .sb-l,.sb-bh .sb-l{padding-left:20px}
+.search input:focus{background:var(--surface-lowest)}
 </style>
 </head>
 <body>
@@ -553,7 +622,6 @@ button.u-row,button.u-t{cursor:pointer}
     <div class="hbtns"><button class="iconbtn sq" id="btnSearch" type="button" aria-label="Alle Rechnungen durchsuchen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button><button class="iconbtn sq" id="btnSettings" type="button" aria-label="Einstellungen" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="dot" id="settingsDot" hidden></span></button></div>
   </header>
   <div id="banner" class="banner" hidden></div>
-  <div class="sumbar" id="sumBar"></div>
   <div class="search" id="searchRow" role="search" hidden><input type="text" inputmode="search" id="q" placeholder="Suchen: Nummer, Betrag, Arzt, Person, Datum" aria-label="Rechnungen durchsuchen" autocomplete="off" enterkeyhint="search"><button type="button" id="qClear" aria-label="Suche leeren" hidden>×</button></div>
   <nav class="bnav" id="bnav" role="group" aria-label="Bereiche"></nav>
   <nav class="people" id="people" aria-label="Personen" hidden></nav>
@@ -860,7 +928,7 @@ function render(){
   const rows=rowsFor();
   const at=S.area==="zutun"||S.searchOpen;$("#htitle").textContent=at?"Quitt":AREAS.find(a=>a.id===S.area)?.label||"Quitt";$("#logo").toggleAttribute("hidden",!at);
   document.body.classList.toggle("home",S.area==="zutun"&&!S.searchOpen&&!S.select);
-  renderSummary(rows);renderBanner();
+  renderBanner();
   const n=counts(rows);
   if(PROD&&S.loaded){const all=S.inv.reduce((a,i)=>a+calc(i).tasks.filter(t=>t.t!=="bezahlen").length,0);try{if(navigator.setAppBadge){all?navigator.setAppBadge(all):navigator.clearAppBadge()}}catch{}}
   const noCnt=id=>id==="archiv"||id==="konto";
@@ -942,22 +1010,28 @@ function routeNow(x){
   if(x.kind==="submit")return sides(x.c).filter(z=>z.state==="todo").map(z=>z.k+1);
   return x.t?.k?[x.t.k+2]:[]}
 function routeSvg(c,now=[],o={}){
-  const Y={pkv:44,bh:120},M=82,GREY="#d9ccb2",paid=!c.unpaid;let grey="",col="",dots="",txt="",say=[];
-  for(const x of sides(c)){const y=Y[x.k],n=reached(x),full=`M${RX[0]} ${M}L74 ${y}H270L${RX[4]} ${M}`;
-    if(x.state==="na"){txt+=`<text x="80" y="${y===44?26:148}">${SN(x.k)}: kein Anteil</text>`;continue}
+  // o.dates: große Fassung in der geöffneten Rechnung, mit Datum an jeder erreichten Haltestelle
+  const D=o.dates,Y=D?{pkv:64,bh:140}:{pkv:44,bh:120},M=D?102:82,H=D?206:162,LY=D?{pkv:20,bh:194}:{pkv:22,bh:150},GREY="#d9ccb2",paid=!c.unpaid;let grey="",col="",dots="",txt="",say=[];
+  const sd=d=>dfmt(d).slice(0,6);
+  for(const x of sides(c)){const y=Y[x.k],ly=LY[x.k],n=reached(x),full=`M${RX[0]} ${M}L74 ${y}H270L${RX[4]} ${M}`;
+    if(x.state==="na"){txt+=`<text x="80" y="${ly}">${SN(x.k)}: kein Anteil</text>`;continue}
     grey+=`<path d="${full}"/>`;
     if(n)col+=`<path stroke="${RCOL[x.k]}" d="${n===3&&paid?full:`M${RX[0]} ${M}L74 ${y}H${RX[n]}`}"/>`;
     for(let s=1;s<4;s++){const cur=now.includes(x.k+s);dots+=`<circle cx="${RX[s]}" cy="${y}" r="${cur?11:6.5}" class="${cur?"now":s<=n?"on":""}"/>`}
-    const amt=x.state==="done"?eur(x.received):"ca. "+eur(x.expected);
-    txt+=`<text class="amt ${x.k}" x="80" y="${y===44?22:150}">${SN(x.k)} ${amt}</text>`;
-    if(x.cutOpen)txt+=`<rect x="212" y="${y===44?6:134}" width="128" height="23" rx="4" fill="#b03a22"/><text class="cut" x="276" y="${y===44?22:150}" text-anchor="middle">${eur(x.diff)} gekürzt</text>`;
-    say.push(`${SN(x.k)}: ${["noch nicht eingereicht","eingereicht, Bescheid fehlt","Bescheid da, Geld fehlt","Geld ist da"][n]}, ${amt}`)}
+    const direct=x.item?.direct,amt=x.state==="done"?eur(x.received):"ca. "+eur(x.expected);
+    if(D){const inD=x.list.map(e=>e.b.moneyIn).filter(Boolean).sort().pop(),dd=[x.s.submitted&&sd(x.s.submitted),n>1&&x.b?.date&&sd(x.b.date),n>2&&(direct?"direkt":x.received>0.004&&inD?sd(inD):"")];
+      dd.forEach((t,j)=>{if(t)txt+=`<text class="dat" x="${RX[j+1]}" y="${x.k==="pkv"?y-17:y+27}" text-anchor="middle">${t}</text>`})}
+    txt+=`<text class="amt ${x.k}" x="${D?20:80}" y="${ly}">${SN(x.k)} ${amt}</text>`;
+    const pill=x.objOpen?["Widerspruch läuft","#33291c"]:x.cutOpen?[eur(x.diff)+" gekürzt","#b03a22"]:null;
+    if(pill)txt+=`<rect x="212" y="${ly-16}" width="128" height="23" rx="4" fill="${pill[1]}"/><text class="cut" x="276" y="${ly}" text-anchor="middle">${pill[0]}</text>`;
+    say.push(`${SN(x.k)}: ${["noch nicht eingereicht","eingereicht, Bescheid fehlt","Bescheid da, Geld fehlt",direct?"direkt an die Klinik gezahlt":"Geld ist da"][n]}, ${amt}${pill?", "+pill[0]:""}`)}
   const ac=now.includes("arzt");
   dots+=`<circle cx="${RX[0]}" cy="${M}" r="8" class="on"/><circle cx="${RX[4]}" cy="${M}" r="${ac?11:9}" class="${ac?"now":paid?"on":""}"/>`;
-  ["Eingereicht","Bescheid","Geld da"].forEach((t,s)=>txt+=`<text x="${RX[s+1]}" y="86" text-anchor="middle">${t}</text>`);
-  txt+=`<text x="${RX[4]}" y="110" text-anchor="middle">${o.apo?"Apotheke":"Arzt"}</text>`;
+  ["Eingereicht","Bescheid","Geld da"].forEach((t,s)=>txt+=`<text x="${RX[s+1]}" y="${M+4}" text-anchor="middle">${t}</text>`);
+  txt+=`<text x="${RX[4]}" y="${M+28}" text-anchor="middle">${o.apo?"Apotheke":"Arzt"}</text>`;
+  if(D&&paid&&o.paidOn)txt+=`<text class="dat" x="${RX[4]}" y="${M+44}" text-anchor="middle">${sd(o.paidOn)}</text>`;
   say.push(paid?"Arzt bezahlt":"Arzt noch nicht bezahlt");
-  return `<svg class="route" viewBox="0 0 358 162" role="img" aria-label="${esc(say.join(". "))}"><g fill="none" stroke="${GREY}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${grey}</g><g fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${col}</g>${dots}${txt}</svg>`}
+  return `<svg class="route" viewBox="0 0 358 ${H}" role="img" aria-label="${esc(say.join(". "))}"><g fill="none" stroke="${GREY}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${grey}</g><g fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${col}</g>${dots}${txt}</svg>`}
 // Kleine Strecke für die Zeilen unter „Unterwegs“
 function routeMini(c){const E=[6,30,54,78];
   return `<svg class="rmini" viewBox="0 0 84 30" aria-hidden="true"><g fill="none" stroke-width="5" stroke-linecap="round">${sides(c).map((x,j)=>{if(x.state==="na")return "";const y=j?23:7,n=reached(x);return `<path stroke="#bfae8d" d="M6 ${y}H78"/>${n?`<path stroke="${RCOL[x.k]}" d="M6 ${y}H${E[n]}"/>`:""}`}).join("")}</g></svg>`}
@@ -1013,15 +1087,6 @@ function zutunHtml(rows){
 }
 // Ein Bescheid als Karte: Datum, Summe, Rechnungen, Geld-Knopf
 function bescheidSum(b){return r2(b.items.reduce((a,it)=>a+(+it.refund||0),0))}
-function bcardHtml(b,withMoney){
-  const inv=b.items.map(it=>S.inv.find(x=>x.id===it.invId)).filter(Boolean);
-  const names=[...new Set(inv.map(i=>i.patient))].join(", ");
-  return `<div class="bcard"><button type="button" class="bmain" data-bid="${esc(b.id)}">
-    <div class="row1"><div class="who"><div class="prov">${SN(b.k)} · Bescheid vom ${dfmt(b.date)}</div>
-    <div class="meta">${inv.length} Rechnung${inv.length===1?"":"en"}${names?" · "+esc(names):""}${b.appId?" · Antrag "+esc(b.appId):""}${b.manual?" · ohne Dokument":""}</div></div>
-    <div class="amt">${eur(bescheidSum(b))}</div></div></button>
-    ${withMoney?`<div class="btnrow"><button type="button" class="btn primary" data-act="bmoney" data-bid="${esc(b.id)}">Geld ist da</button></div>`:""}</div>`;
-}
 // Karte „Warten auf Geld“: eine Rechnung, beide Seiten
 /* ================= Konto (v97): Unterkonto für Erstattungen =================
    Erstattungen kommen aufs Girokonto und werden aufs Unterkonto geschoben; für Arztzahlungen zurück aufs Girokonto.
@@ -1046,34 +1111,35 @@ function kontoForm(first){
     ${open.length?`<p class="status" style="margin:0 0 6px">Ist Geld dieser Bescheide schon im Stand enthalten? Dann ankreuzen. „Geld ist da“ zählt es dann nicht noch einmal.</p>
       ${open.map(b=>`<label style="display:flex;gap:10px;align-items:center;padding:6px 0"><input type="checkbox" data-kx="${esc(b.id)}"><span>${SN(b.k)}-Bescheid vom ${dfmt(b.date)} · ${eur(bescheidPay(b))}</span></label>`).join("")}`:""}
     <div class="btnrow" style="margin-top:10px"><button type="button" class="btn primary" data-act="kontosave">Speichern</button>${first?"":`<button type="button" class="btn" data-act="kontocancel">Abbrechen</button>`}</div></div>`}
+/* Konto (Quitt, Schritt 4): Stand als Fahrkarte · davon jetzt bezahlen · kommt noch rein · offen bei Ärzten · Bewegungen */
+const M_MAX=10;
 function kontoHtml(){
-  const k=S.settings.konto;
-  let h=`<section class="h-sec"><h2>Unterkonto</h2>`;
-  if(!k)return h+kontoForm(true)+`</section>`;
-  if(S.kontoEdit)h+=kontoForm(false);
-  const mv=kontoMoves(),st=kontoStand();
-  h+=`<div class="h-money"><div class="hd"><span>Stand laut App</span><b style="font-size:26px">${eur(st)}</b></div>
-    <span class="status">Abgeglichen am ${dfmt(k.date)} mit ${eur(k.start)}. Weicht dein Konto ab, gleich den Stand ab.</span>
-    ${S.kontoEdit?"":`<div class="btnrow"><button type="button" class="btn" data-act="csvpick">Kontoauszug einlesen (CSV)</button><button type="button" class="h-more" data-act="kontoedit">Stand abgleichen</button></div>`}</div>`;
-  // v97: zu überweisen – fällige oder bald fällige Rechnungen (Warnfrist aus den Einstellungen), nach Fälligkeit,
-  // nur so viele, wie das Unterkonto deckt. Unabhängig davon, ob die Erstattung schon da ist (Mahnung vermeiden).
-  const {due,pay,skip,left}=payable();
-  const wd=+S.settings.warnDays||7;
-  h+=`</section><section class="h-sec"><h2>Zu überweisen</h2><div class="h-box">`;
-  if(!due.length)h+=`<div class="h-task"><span class="t"><b>Nichts fällig</b><span>In den nächsten ${wd} Tagen ist keine Arztrechnung fällig.</span></span></div>`;
-  else{const ps=r2(st-left);
-    h+=`<div class="h-task"><span class="t"><b>${pay.length?`${eur(ps)} jetzt überweisen`:"Unterkonto reicht für keine fällige Rechnung"}</b><span>fällig in den nächsten ${wd} Tagen · danach bleiben ${eur(left)}${skip.length?` · <span style="color:var(--error)">${skip.length} weitere fällig (${eur(r2(skip.reduce((a,x)=>a+x.c.open,0)))}), dafür reicht es nicht</span>`:""}</span></span></div>`;
-    h+=pay.map(({i,c})=>`<button type="button" class="h-task h-row" data-openpay="${esc(i.id)}">${ini(i.patient)}<span class="t"><b>${esc(title(i))}</b><span>${esc(i.patient)} · ${c.overdue?`<span style="color:var(--error)">überfällig seit ${dfmt(c.due)}</span>`:`fällig ${dfmt(c.due)}`}${c.step==="bezahlen"?"":" · Erstattung noch offen"}</span></span><b style="font-variant-numeric:tabular-nums;white-space:nowrap">${eur(c.open)}</b></button>`).join("")}
-  // v121: „Insgesamt offen bei Ärzten“ aufklappbar – alle offenen Rechnungen nach Fälligkeit (ohne Datum zuletzt)
-  const allOpen=S.inv.map(i=>({i,c:calc(i)})).filter(x=>x.c.unpaid).sort((a,b)=>(a.c.due||"9999").localeCompare(b.c.due||"9999"));
-  if(allOpen.length){const ao=!!S.allOpenShow;
-    h+=`<button type="button" class="h-task h-row" data-act="allopen" aria-expanded="${ao}"><span class="t"><b>Insgesamt offen bei Ärzten: ${eur(r2(allOpen.reduce((a,x)=>a+x.c.open,0)))}</b><span>${allOpen.length} Rechnung${allOpen.length===1?"":"en"}, auch später fällige</span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:rotate(${ao?-90:90}deg)"><path d="M9 6l6 6-6 6"/></svg></button>`;
-    if(ao)h+=allOpen.map(({i,c})=>`<button type="button" class="h-task h-row" data-openpay="${esc(i.id)}">${ini(i.patient)}<span class="t"><b>${esc(title(i))}</b><span>${esc(i.patient)} · ${c.overdue?`<span style="color:var(--error)">überfällig seit ${dfmt(c.due)}</span>`:c.due?`fällig ${dfmt(c.due)}`:"ohne Fälligkeit"}${c.step==="bezahlen"?"":" · Erstattung noch offen"}</span></span><b style="font-variant-numeric:tabular-nums;white-space:nowrap">${eur(c.open)}</b></button>`).join("")}
-  h+=`</div>`;
-  h+=`</section><section class="h-sec"><h2>Bewegungen</h2><div class="h-box">`;
-  h+=mv.length?mv.map(m=>`<div class="h-task"><span class="t"><b>${esc(m.lab)}</b><span>${dfmt(m.date)} · ${esc(m.sub)}</span></span><b style="font-variant-numeric:tabular-nums;white-space:nowrap;color:${m.amt<0?"var(--error)":"var(--green)"}">${m.amt<0?"−":"+"}${eur(Math.abs(m.amt))}</b></div>`).join("")
-    :`<div class="h-task"><span class="t"><b>Noch keine Bewegungen</b><span>„Geld ist da“ zählt dazu, bezahlte Arztrechnungen werden abgezogen.</span></span></div>`;
-  return h+`</div></section>`}
+  const k=S.settings.konto,{st,left,due,pay,skip}=payable(),mv=kontoMoves(),wd=+S.settings.warnDays||7;
+  let h=`<section class="h-sec">`;
+  if(!k)h+=kontoForm(true);
+  else{h+=`<div class="ticket kt"><div class="tk-top"><span class="tk-m">Auf dem Unterkonto</span><b class="kt-v">${eur(st)}</b></div><div class="tk-b"><span>Nach den fälligen Rechnungen</span><b>${eur(left)}</b></div></div>`;
+    h+=S.kontoEdit?kontoForm(false):`<div class="kt-n"><span>Abgeglichen am ${dfmt(k.date)}</span><button type="button" class="h-more" data-act="kontoedit">Stand abgleichen</button></div>`}
+  const row=({i,c},btn)=>`<div class="u-row"><button type="button" class="u-t" data-open="${esc(i.id)}"><b>${esc(title(i))}</b><span>${esc(i.patient)} · ${c.overdue||c.dueSoon?`<span class="warn">${dueShort(c)}</span>`:dueShort(c)||"ohne Fälligkeit"}</span></button><span class="u-a">${eur(c.open)}</span>${btn?`<button type="button" class="btn primary" data-openpay="${esc(i.id)}">Bezahlen</button>`:""}</div>`;
+  h+=`</section><section class="h-sec"><h2>Davon jetzt bezahlen</h2><div class="u-list">`;
+  h+=pay.length?pay.map(x=>row(x,true)).join(""):`<p class="status" style="margin:0 2px">${due.length?"Das Unterkonto reicht gerade für keine fällige Rechnung.":`In den nächsten ${wd} Tagen ist nichts fällig.`}</p>`;
+  if(skip.length)h+=`<p class="status k-no">Dafür reicht das Unterkonto nicht:</p>${skip.map(x=>row(x,false)).join("")}`;
+  h+=`</div></section>`;
+  // Kommt noch rein: je Seite, mit Bescheid sicher, ohne Bescheid geschätzt
+  const m=moneyModel(S.inv.map(i=>({i,c:calc(i)}))),sum={pkv:{b:0,r:0},bh:{b:0,r:0}},kOf=bid=>S.besch.find(b=>b.id===bid)?.k||"pkv";
+  for(const g of m.way.values())sum[kOf(g.bid)].b+=g.amt;for(const x of m.old)sum[kOf(x.bid)].b+=x.amt;
+  for(const [key,g] of m.req)sum[key.split("|")[0]].r+=g.amt;
+  h+=`<section class="h-sec"><h2>Kommt noch rein</h2><div class="u-list">`;
+  for(const [key,n] of SIDES){const {b,r}=sum[key],t=r2(b+r);
+    h+=`<button type="button" class="u-row" data-act="ovopen" data-f="in"><i class="bar ${key}"></i><span class="u-t"><b>${n}</b><span>${t<=0.004?"nichts offen":b<=0.004?"geschätzt, Bescheid fehlt":r<=0.004?"mit Bescheid":`${eur(b)} mit Bescheid, Rest geschätzt`}</span></span><span class="u-a">${eur(t)}</span></button>`}
+  if(tot(m.you)>0.004)h+=`<button type="button" class="u-row" data-act="ovopen" data-f="you"><i class="bar"></i><span class="u-t"><b>Wartet auf dich</b><span>kommt, wenn du einreichst oder klärst</span></span><span class="u-a">${eur(tot(m.you))}</span></button>`;
+  if(tot(m.old)>0.004)h+=`<button type="button" class="u-row" data-act="ovopen" data-f="old"><i class="bar bad"></i><span class="u-t"><b>Davon bitte prüfen</b><span class="warn">Bescheid älter als 3 Wochen, Geld nie bestätigt</span></span><span class="u-a">${eur(tot(m.old))}</span></button>`;
+  h+=`</div></section>`;
+  const all=S.inv.map(i=>({i,c:calc(i)})).filter(x=>x.c.unpaid).sort((a,b)=>(a.c.due||"9999").localeCompare(b.c.due||"9999"));
+  if(all.length)h+=`<section class="h-sec"><div class="u-list u-line"><button type="button" class="u-row" data-act="allopen" aria-expanded="${!!S.allOpenShow}"><span class="u-t"><b>Insgesamt offen bei Ärzten</b><span>${all.length} Rechnung${all.length===1?"":"en"}</span></span><span class="u-a">${eur(r2(all.reduce((a,x)=>a+x.c.open,0)))}</span>${CHEV}</button>${S.allOpenShow?all.map(x=>row(x,false)).join(""):""}</div></section>`;
+  if(k){h+=`<section class="h-sec"><h2>Bewegungen</h2><div class="u-list">`;
+    h+=mv.length?(S.movesAll?mv:mv.slice(0,M_MAX)).map(x=>`<button type="button" class="u-row" ${x.inv?`data-open="${esc(x.inv)}"`:`data-bid="${esc(x.bid)}"`}><span class="u-t"><b>${esc(x.lab)}</b><span>${dfmt(x.date)} · ${esc(x.sub)}</span></span><span class="u-a ${x.amt<0?"":"plus"}">${x.amt<0?"−":"+"} ${eur(Math.abs(x.amt))}</span></button>`).join(""):`<p class="status" style="margin:0 2px">Noch keine Bewegungen. „Geld ist da“ zählt dazu, bezahlte Arztrechnungen gehen ab.</p>`;
+    h+=`</div>${mv.length>M_MAX?`<button type="button" class="h-more" data-act="movesall">${S.movesAll?"Weniger anzeigen":`Alle ${mv.length} anzeigen`}</button>`:""}</section>`}
+  return h}
 async function kontoSave(){
   const raw=($("#konto_val")?.value||"").trim();const v=numIn(raw);
   if(v===""||!isFinite(v))return toast("Bitte den Stand eintragen");
@@ -1126,7 +1192,7 @@ async function csvImport(file){
   const m=bankMatch(rows);S.csvHits=m.hits;
   const line=h=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--sunken)"><input type="checkbox" data-ch="${esc(h.b.id)}" checked style="margin-top:3px"><span><b>${SN(h.b.k)}-Bescheid vom ${dfmt(h.b.date)} · ${eur(bescheidPay(h.b))}</b><br><span class="status">${h.rows.length>1?`in ${h.rows.length} Teilen: `:""}${h.rows.map(r=>`${dfmt(r.date)} ${eur(r.amt)}`).join(" + ")}</span></span></label>`;
   sheet("Kontoauszug",`<div class="sec"><p class="status" style="margin:0 0 6px">${rows.length} Buchungen gelesen, davon ${m.axa} von AXA und ${m.bh} von der Beihilfe.</p>
-    ${m.hits.length?`<h3>Geld ist da – ${m.hits.length} Bescheid${m.hits.length===1?"":"e"}</h3>${m.hits.map(line).join("")}<p class="status" style="margin:8px 0 0">„Geld ist da“ bekommt das Buchungsdatum und zählt im Reiter Konto dazu. Häkchen weg, wenn etwas nicht stimmt.</p>`
+    ${m.hits.length?`<h3>Geld ist da – ${m.hits.length} Bescheid${m.hits.length===1?"":"e"}</h3>${m.hits.map(line).join("")}<p class="status" style="margin:8px 0 0">„Geld ist da“ bekommt das Buchungsdatum und zählt im Konto dazu. Häkchen weg, wenn etwas nicht stimmt.</p>`
       :`<p style="margin:0">Kein offener Bescheid passt zu einer Buchung. Das Geld ist also noch nicht da.</p>`}
     ${m.rest.length?`<details style="margin-top:10px"><summary class="status">${m.rest.length} Buchung${m.rest.length===1?"":"en"} der letzten 60 Tage ohne offenen Bescheid</summary>${m.rest.map(r=>`<div class="status" style="padding:4px 0">${dfmt(r.date)} · ${eur(r.amt)} · ${esc(r.vz)}</div>`).join("")}</details>`:""}</div>`,
     `<button type="button" class="btn" data-act="csvclose">Schließen</button>`);
@@ -1137,21 +1203,25 @@ async function csvImport(file){
       S.csvHits=null;closeSheet();render();scheduleSync();toast(n?`${n} Bescheid${n===1?"":"e"}: Geld ist da`:"Nichts übernommen")}});
   if(m.hits.length){const f=$("#scrim .sheet")?.querySelector(".sec");f?.insertAdjacentHTML("beforeend",`<div class="btnrow" style="margin-top:10px"><button type="button" class="btn primary" data-act="csvtake">Übernehmen</button></div>`)}
 }
+/* Archiv (Quitt, Schritt 5): erledigte Rechnungen als gelochte Fahrkarten, nach dem Monat, in dem sie quitt waren */
+function quittDate(i,c){return [i.payment?.date,...sides(c).flatMap(x=>x.list.map(e=>e.b.moneyIn||""))].filter(Boolean).sort().pop()||i.invoiceDate||""}
+function yearGroups(list,pre,one,many,stub){
+  if(!list.length)return "";
+  const Y=new Map();for(const x of list){const y=(x.d||"").slice(0,4)||"Ohne Datum";if(!Y.has(y))Y.set(y,[]);Y.get(y).push(x)}
+  return [...Y.keys()].map((y,n)=>{const l=Y.get(y),key=pre+y,open=n===0?!S.closed.has(key):S.open.has(key);
+    let h=`<section class="a-year"><button type="button" class="a-y" data-grp="${esc(key)}" data-def="${n===0?1:0}" aria-expanded="${open}"><h2>${esc(y)}</h2><span>${l.length} ${l.length===1?one:many}</span>${CHEV}</button>`;
+    if(open){let last=null;for(const x of l){const mo=(x.d||"").slice(5,7);if(mo!==last){h+=`<h3>${MONTHS[+mo-1]||"Ohne Monat"}</h3>`;last=mo}h+=stub(x)}}
+    return h+`</section>`}).join("")}
 function archivHtml(rows){
-  let h=`<nav class="chips" aria-label="Archiv"><button type="button" class="chip" data-arch="rechnungen" aria-pressed="${S.archiv==="rechnungen"}">Rechnungen</button><button type="button" class="chip" data-arch="bescheide" aria-pressed="${S.archiv==="bescheide"}">Bescheide</button></nav>`;
+  let h=`<nav class="seg" aria-label="Archiv"><button type="button" data-arch="rechnungen" aria-pressed="${S.archiv==="rechnungen"}">Rechnungen</button><button type="button" data-arch="bescheide" aria-pressed="${S.archiv==="bescheide"}">Bescheide</button></nav>`;
   if(S.archiv==="bescheide"){
-    const bs=S.besch.filter(bescheidMine).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
-    if(!bs.length)return h+`<div class="empty">Noch keine Bescheide.</div>`;
-    const g=new Map();for(const b of bs){const k=(b.date||"").slice(0,7);if(!g.has(k))g.set(k,[]);g.get(k).push(b)}
-    const keys=[...g.keys()];
-    keys.forEach((k,i)=>{const list=g.get(k);h+=grp("bm:"+k,monthLabel(k),`${list.length} Bescheid${list.length===1?"":"e"}`,eur(list.reduce((a,b)=>a+bescheidSum(b),0)),list.map(b=>bcardHtml(b,false)).join(""),i===0)});
-    return h;
-  }
-  const done=rows.filter(r=>r.c.archived).sort((a,b)=>(b.i.invoiceDate||"").localeCompare(a.i.invoiceDate||""));
-  if(!done.length)return h+`<div class="empty">Noch nichts erledigt.</div>`;
-  const g=new Map();for(const r of done){const k=(r.i.invoiceDate||"").slice(0,7);if(!g.has(k))g.set(k,[]);g.get(k).push(r)}
-  [...g.keys()].forEach((k,i)=>{const list=g.get(k);const back=list.reduce((a,{c})=>a+c.pkv.received+c.bh.received,0);
-    h+=grp("rm:"+k,monthLabel(k),`${list.length} Rechnung${list.length===1?"":"en"} · erstattet ${eur(back)}`,eur(list.reduce((a,{c})=>a+c.amount,0)),list.map(r=>cardHtml(r,{})).join(""),i===0)});
+    const bs=S.besch.filter(bescheidMine).map(b=>({b,d:b.date||""})).sort((a,b)=>b.d.localeCompare(a.d));
+    return h+(yearGroups(bs,"yb:","Bescheid","Bescheide",({b})=>{const inv=b.items.map(it=>S.inv.find(x=>x.id===it.invId)).filter(Boolean),names=[...new Set(inv.map(i=>i.patient))].join(", ");
+      return `<button type="button" class="stub sb-${b.k}" data-bid="${esc(b.id)}"><span class="sb-l"><b>${SN(b.k)}</b><span>${dfmt(b.date)} · ${inv.length===1?esc(title(inv[0])):inv.length+" Rechnungen"}${names?" · "+esc(names):""}</span>${geldOffen(b)?`<span class="warn">Geld noch nicht da</span>`:""}</span><span class="sb-r">${eur(bescheidSum(b))}</span></button>`})||`<div class="empty">Noch keine Bescheide.</div>`)}
+  const done=rows.filter(r=>r.c.archived).map(r=>({...r,d:quittDate(r.i,r.c)})).sort((a,b)=>b.d.localeCompare(a.d));
+  h+=yearGroups(done,"yr:","Rechnung","Rechnungen",({i,c,d})=>`<button type="button" class="stub" data-open="${esc(i.id)}"><span class="sb-l"><b>${esc(title(i))}</b><span>${esc(i.patient)} · quitt am ${dfmt(d).slice(0,6)}</span></span><span class="sb-r">${eur(c.amount)}<i aria-hidden="true"></i></span></button>`)||`<div class="empty">Noch nichts erledigt.</div>`;
+  const fin=S.plans.filter(p=>planMine(p)&&p.done).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  if(fin.length)h+=grp("plaene-fertig","Abgeschlossene Behandlungspläne",`${fin.length}`,"",`<div class="h-box">${fin.map(planRow).join("")}</div>`,false);
   return h;
 }
 /* ---- Karte einer Rechnung ---- */
@@ -1230,15 +1300,6 @@ function overviewSheet(focus){
     const r=ev.target.closest("[data-ovinv]");if(r){closeSheet();return openView(r.dataset.ovinv)}
     if(ev.target.closest('[data-act="ovclose"]'))closeSheet()});
 }
-function renderSummary(rows){
-  // Erstattungen nach Stand: unterwegs (Bescheid da, Geld fehlt), beantragt (Bescheid fehlt), wartet auf dich (einreichen/nachreichen)
-  let pay=0,way=0,req=0,you=0,old=0;const lim=addDays(today(),-21);
-  for(const {c} of rows){if(c.unpaid)pay+=c.open;
-    for(const x of [c.pkv,c.bh]){if(x.state==="wait")req+=x.expected;else if(x.state==="todo")you+=x.expected;else if(x.moneyOpen)for(const p of x.parts){if((p.b.date||"")<lim)old+=p.amt;else way+=p.amt}
-      if(x.cutOpen&&["ehe","original"].includes(x.reason))you+=x.diff}}
-  const ex=[["Unterwegs",way,"way"],["Beantragt",req,"req"],["Wartet auf dich",you,"you"],["Geld prüfen",old,"old"]].filter(x=>x[1]>0.004);
-  $("#sumBar").innerHTML=`<span class="vals"><span class="pay" data-ov="pay">Offen beim Arzt <b>${eur(pay)}</b></span>${ex.length?ex.map(([l,v,f])=>`<span class="exp" data-ov="${f}">${l} <b>${eur(v)}</b></span>`).join(""):`<span class="exp">Erstattung erwartet <b>${eur(0)}</b></span>`}</span><span class="chev" style="font-size:13px;margin-left:auto">Überblick ›</span>`;
-}
 function renderBanner(){
   const b=$("#banner");const st=driveStatus();
   if(PROD&&S.loaded&&S.inv.length&&!S.settings.driveLinked){b.innerHTML=`<span>Nicht mit Drive verbunden. Änderungen bleiben nur auf diesem Gerät.</span><button type="button" class="btn" data-act="settings">Einstellungen</button>`;b.hidden=false;return}
@@ -1248,10 +1309,6 @@ function renderBanner(){
 }
 
 /* ================= Geführter Durchlauf über alle Aufgaben ================= */
-function guideTasks(rows=rowsFor()){
-  return rows.flatMap(r=>r.c.tasks.map(x=>({id:r.i.id,key:taskKey(x),t:x.t,i:r.i,c:r.c})))
-    .sort((a,b)=>taskOrder(a)-taskOrder(b)||(a.t==="bezahlen"?(a.c.due||"9").localeCompare(b.c.due||"9"):(a.i.invoiceDate||"").localeCompare(b.i.invoiceDate||"")));
-}
 function guideOpen(it){const inv=S.inv.find(x=>x.id===it.id);return !!inv&&hasTask(calc(inv),it.key)}
 function guideNext(){
   const g=S.guide;if(!g)return;g.i++;
@@ -1328,6 +1385,7 @@ document.addEventListener("click",e=>{
     if(act==="kontosave")return kontoSave();
     if(act==="csvpick"){$("#pickCsv").value="";return $("#pickCsv").click()}
     if(act==="kontoedit"){S.kontoEdit=true;return render()}
+    if(act==="movesall"){S.movesAll=!S.movesAll;return render()}
     if(act==="allopen"){S.allOpenShow=!S.allOpenShow;return render()}
     if(act==="kontocancel"){S.kontoEdit=false;return render()}
     if(act==="syncforce"){if(a.dataset.confirm!=="1"){a.dataset.confirm="1";a.textContent="Wirklich? Nochmal tippen";return}G.force=true;G.err=null;G.guard=null;renderBanner();return syncNow()}
@@ -1356,7 +1414,6 @@ $("#addMenu").addEventListener("click",e=>{const b=e.target.closest("[data-add]"
   if(k==="file"){const p=$("#pick");p.value="";p.onchange=()=>{const f=p.files[0];if(f)openNew({file:f})};p.click();return}
   if(k==="plan"){scanDocument("Behandlungsplan scannen").then(r=>{if(r)openPlanNew(r.pdf||r.file)});return}
   startProof(k)});
-$("#sumBar").addEventListener("click",ev=>{const f=ev.target.closest("[data-ov]")?.dataset.ov;if(f==="pay"){S.area="konto";closeSearch();render();window.scrollTo({top:0});return}overviewSheet({way:"in",req:"in"}[f]||f||"in")});
 $("#btnSettings").addEventListener("click",()=>openSettings());
 function closeSearch(){S.searchOpen=false;S.q="";$("#q").value="";$("#qClear").hidden=true;$("#searchRow").hidden=true;$("#btnSearch").setAttribute("aria-pressed","false")}
 $("#btnSearch").addEventListener("click",()=>{if(S.searchOpen)closeSearch();else{S.searchOpen=true;S.select=null;$("#searchRow").hidden=false;$("#btnSearch").setAttribute("aria-pressed","true");$("#q").focus()}render()});
@@ -1370,11 +1427,13 @@ function closeSheet(){if(S.edit?.urls)S.edit.urls.forEach(u=>URL.revokeObjectURL
 function sheet(t,body,headBtns){
   // v112: Ist schon ein Fenster offen, wird es ohne neue Einblend-Animation ersetzt (kein „Flackern“)
   const again=!!$("#scrim");
+  if(!history.state?.fenster)history.pushState({fenster:1},""); // Zurück-Geste schließt das Fenster statt der App
   $("#sheetHost").innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(t)}">
    <div class="sheet-head"><h2>${esc(t)}</h2><div class="btnrow">${headBtns}</div></div>${body}</div></div>`;
   if(again){$("#scrim").style.animation="none";$("#scrim .sheet").style.animation="none"}
   $("#scrim").addEventListener("click",e=>{if(e.target.id==="scrim"){S.guide=null;closeSheet();render()}});
 }
+window.addEventListener("popstate",()=>{if($("#scrim")){S.guide=null;closeSheet();render()}});
 function setStatus(msg,err){const s=$("#edStatus");if(s){s.textContent=msg||"";s.className="status"+(err?" err":"")}}
 const P=t=>`<p class="status" style="margin:0 0 10px">${t}</p>`;
 function field(label,id,val,type="text",cls="",extra=""){
@@ -1437,52 +1496,63 @@ async function openView(id,focus){
   const inv=S.inv.find(x=>x.id===id);if(!inv)return;
   S.edit={mode:"view",id,urls:[],focus:focus==="pay"?null:focus||null,showPay:focus==="pay"};
   drawView();
-  let thumb="";
-  try{
-    if(inv.thumbFileId){const r=await fileUrl(inv.thumbFileId);if(r){S.edit.urls.push(r.url);thumb=`<img class="thumb" src="${r.url}" alt="Rechnung">`}}
-    if(!thumb&&inv.doc?.fileId){const r=await fileUrl(inv.doc.fileId);if(r&&r.file.type.startsWith("image/")){S.edit.urls.push(r.url);thumb=`<img class="thumb" src="${r.url}" alt="Rechnung">`}}
-  }catch{}
-  if(thumb&&S.edit?.id===id)drawView(thumb);
 }
-function stampPay(c,inv){
-  if(!c.unpaid)return c.open<-0.004?`<span class="stamp s-bad">Überzahlt <b>${eur(-c.open)}</b></span>`:`<span class="stamp s-ok">${isApo(inv)&&!inv.payment?.date?"In der Apotheke bezahlt":"Bezahlt"}</span>`;
-  return `<span class="stamp ${c.overdue?"s-bad":"s-todo"}">Offen <b>${eur(c.open)}</b></span>`;
-}
-function stampSide(x){
-  const n=SN(x.k);
-  if(x.state==="na")return `<span class="stamp s-na">${n} –</span>`;
-  if(x.state==="todo")return `<span class="stamp s-todo">${n} einreichen</span>`;
-  if(x.state==="wait")return `<span class="stamp s-wait">${n} <b>${eur(x.expected)}</b> erwartet</span>`;
-  if(x.moneyOpen)return `<span class="stamp s-wait">${n} <b>${eur(x.openAmt)}</b> Geld offen</span>`;
-  if(x.diff>0.004)return `<span class="stamp s-bad">${n} gekürzt <b>−${eur(x.diff)}</b></span>`;
-  return `<span class="stamp s-ok">${n} erstattet</span>`;
-}
-function drawView(thumb){
-  if(thumb!==undefined)S.edit.thumb=thumb;
+/* ================= Geöffnete Rechnung (Quitt, Schritt 3): große Fahrkarte, ein nächster Schritt, Belege, Verlauf ================= */
+const ICO=(p,c="")=>`<svg${c?` class="${c}"`:""} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const I_BACK='<path d="M19 12H5M11 6l-6 6 6 6"/>',I_DOTS='<path d="M12 5v.01M12 12v.01M12 19v.01"/>',I_DOC='<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',I_ADD='<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9 14h6"/>';
+function viewNow(c){
+  if(c.step==="einreichen")return routeNow({kind:"submit",c});
+  if(c.step==="geld")return sides(c).filter(x=>x.moneyOpen).slice(0,1).map(x=>x.k+3);
+  if(c.step==="bezahlen"||S.edit?.showPay&&c.unpaid)return ["arzt"];
+  const t=c.klaeren.find(t=>t.k);return t?[t.k+2]:[]}
+function viewMenuHtml(inv,c){
+  const b=(act,label,k)=>`<button type="button" role="menuitem" data-act="${act}"${k?` data-k="${k}"`:""}>${label}</button>`,L=[b("edit","Bearbeiten"),b("logadd","Notiz in den Verlauf"),b("issueadd","Etwas klären")];
+  for(const x of sides(c)){if(x.state==="na")continue;
+    if(x.state==="wait")L.push(b("ask",`${SN(x.k)}: Betrag ohne Bescheid eintragen`,x.k));
+    if(x.state!=="todo")L.push(b("resub",`${SN(x.k)}: erneut einreichen`,x.k))}
+  if(c.unpaid&&c.step!=="bezahlen"&&!S.edit.showPay)L.push(b("paysec","Schon jetzt überweisen"));
+  if(c.unpaid)L.push(b("feeask",c.fee>0?"Mahngebühr ändern":"Mahnung erhalten"));
+  return `<div class="docmenu vmenu" role="menu">${L.join("")}</div>`}
+function drawView(){
   const inv=S.inv.find(x=>x.id===S.edit.id);if(!inv)return closeSheet();const c=calc(inv);
-  sheet(title(inv),`
+  const old=$("#scrim .sheet.page"),keep=old&&S.edit.drawn===inv.id?old.scrollTop:0;S.edit.drawn=inv.id;
+  const docs=docList(inv);S.edit.docList=docs;
+  const hasDoc=!!(inv.doc?.fileId||inv.doc?.driveId||inv.doc?.url),hist=historyHtml(inv,c),nHist=(hist.match(/class="hrow"/g)||[]).length;
+  const sub=[inv.patient,inv.invoiceDate&&`Rechnung vom ${dfmt(inv.invoiceDate)}`,inv.invoiceNo&&`Nr. ${inv.invoiceNo}`].filter(Boolean).map(esc).join(" · ");
+  const via=[inv.billing&&inv.doctor?`über ${esc(inv.billing)}`:"",inv.treatDate?`Behandlung ${esc(tfmt(inv.treatDate))}`:""].filter(Boolean).join(" · ");
+  const pay=c.unpaid?(c.due?`<b class="${c.overdue||c.dueSoon?"warn":""}">${c.overdue?"Überfällig seit":"Fällig am"} ${dfmt(c.due)}</b>`:""):isApo(inv)&&!inv.payment?.date?"In der Apotheke bezahlt":inv.payment?.date?`Überwiesen am ${dfmt(inv.payment.date)}`:"Bezahlt";
+  const extra=[c.fee>0?`inkl. ${eur(c.fee)} Mahngebühr`:"",+inv.payment?.direct>0?`${eur(inv.payment.direct)} zahlte ${esc(inv.payment.directBy||"die Versicherung")} direkt an die Klinik`:"",c.unpaid&&Math.abs(c.open-c.amount)>0.004?`noch offen: ${eur(c.open)}`:""].filter(Boolean).join(" · ");
+  const wide=c.step==="einreichen"||c.step==="bezahlen"||S.edit.showPay||S.edit.ask||S.edit.resub||S.edit.feeAsk;
+  const quitt=c.archived&&!wide;
+  sheet("Rechnung",`
     ${guideBar(inv,c)}
-    <div id="edStatus" class="status" style="margin-top:10px"></div>
-    <div class="sec hero">
-      <div class="big">${eur(c.amount)}</div>
-      <div class="meta"><span class="pchip">${avatarFor(inv.patient)}${esc(inv.patient)}</span>${dfmt(inv.invoiceDate)}${inv.invoiceNo?" · Nr. "+esc(inv.invoiceNo):""}</div>
-      ${inv.billing?`<div class="via">Rechnung über ${esc(inv.billing)}${inv.treatDate?" · Behandlung "+esc(tfmt(inv.treatDate)):""}</div>`:inv.treatDate?`<div class="via">Behandlung ${esc(tfmt(inv.treatDate))}</div>`:""}
-      <div class="prog">${stepDots(c)}</div>
-    </div>
-    <div class="sec glance"><h3>Auf einen Blick</h3>${statusLine(inv,c.pkv)}${statusLine(inv,c.bh)}${payLine(inv,c)}${planLine(inv)}</div>
-    <div class="sec nextstep"><h3>Nächster Schritt · ${esc(STEP_LABEL[c.step])}</h3>${nextHtml(inv,c)}</div>
+    <div id="edStatus" class="status"></div>
+    ${S.edit.menu?viewMenuHtml(inv,c):""}
+    <div class="ticket vt"><div class="tk-top"><span class="tk-r"><b class="tk-t">${esc(title(inv))}</b><b class="tk-t tk-a">${eur(c.amount)}</b></span><span class="tk-m">${sub}</span>${via?`<span class="tk-m">${via}</span>`:""}${pay?`<span class="tk-m tk-due">${pay}</span>`:""}${extra?`<span class="tk-m">${extra}</span>`:""}</div>
+      <div class="tk-b">${routeSvg(c,viewNow(c),{dates:true,apo:isApo(inv),paidOn:inv.payment?.date})}
+        ${antragMissing(inv)?`<div class="tk-an"><span class="status">Antragsnummer aus der Beihilfe-App:</span>${antragInput(inv.id,"antraginv",' data-k="bh"')}</div>`:""}
+        ${quitt?`<p class="tk-quitt">Quitt</p>`:`<div class="nextstep">${nextHtml(inv,c)}</div>`}</div></div>
+    ${sides(c).filter(x=>x.objOpen).map(x=>`<div class="sec"><h3>Widerspruch</h3>${objHtml(inv,x)}</div>`).join("")}
     ${klaerenHtml(inv,c)}
-    ${S.edit.thumb?`<div class="sec">${S.edit.thumb}</div>`:""}
-    ${mehrHtml(inv,c)}
-    ${toolbarHtml(inv)}
-  `,`<button type="button" class="btn" data-act="close">Schließen</button>`);
+    ${S.edit.issueAsk?`<div class="sec"><h3>Etwas klären</h3><label class="f">Art<select id="isKind">${["fehlbuchung","nachreichen","original","nachfrage","sonst"].map(k=>`<option value="${k}">${esc(TASK_LABEL[k])}</option>`).join("")}</select></label>
+      <label class="f">Was ist zu klären?<input id="isText" placeholder="z. B. AXA hat auf die falsche Person gebucht"></label>
+      <div class="btnrow"><button type="button" class="btn primary" data-act="issuesave">Hinzufügen</button><button type="button" class="btn" data-act="issueno">Abbrechen</button></div></div>`:""}
+    <section class="v-sec"><h3>Belege</h3><div class="u-list">${docs.map((d,n)=>`<button type="button" class="u-row b-row" data-act="opendocn" data-n="${n}">${ICO(I_DOC)}<span class="u-t"><b>${esc(d.label.replace(/ vom .*$/,""))}</b></span><span class="u-d">${esc(d.label.match(/ vom (.*)$/)?.[1]||dfmt(inv.invoiceDate))}</span></button>`).join("")}${hasDoc?"":`<button type="button" class="u-row b-row" data-act="adddoc">${ICO(I_ADD)}<span class="u-t"><b>Rechnung hinzufügen</b></span></button>`}${(p=>p?`<button type="button" class="u-row b-row" data-act="planopen" data-plan="${esc(p.id)}">${ICO(I_DOC)}<span class="u-t"><b>Behandlungsplan</b><span>${esc(planTitle(p))}</span></span><span class="u-d">${eur(p.amount)}</span></button>`:"")(inv.planId&&S.plans.find(x=>x.id===inv.planId))}</div></section>
+    <details class="v-fold"${S.edit.logAsk||S.edit.histOpen?" open":""} ontoggle="if(S.edit)S.edit.histOpen=this.open"><summary><h3>Verlauf</h3><span>${nHist} ${nHist===1?"Eintrag":"Einträge"}</span></summary>
+      ${S.edit.logAsk?`<div class="sec"><label class="f">Datum<input id="lgDate" type="date" value="${today()}"></label>
+      <label class="f">Was wurde gemacht?<input id="lgText" placeholder="z. B. Formular an die Beihilfe geschickt"></label>
+      <label class="f">Kurzer Stand (optional)<input id="lgShort" placeholder="z. B. Nachweis bei der Beihilfe eingereicht"></label>
+      <div class="btnrow"><button type="button" class="btn primary" data-act="logsave">Eintragen</button><button type="button" class="btn" data-act="logno">Abbrechen</button></div></div>`:`<button type="button" class="h-more" data-act="logadd">Notiz hinzufügen</button>`}
+      ${hist||'<p class="status">Noch keine Einträge.</p>'}</details>
+    <details class="v-fold"${S.edit.detOpen?" open":""} ontoggle="if(S.edit)S.edit.detOpen=this.open"><summary><h3>Einzelheiten</h3><span>AXA, Beihilfe, Arzt</span></summary><div class="glance">${statusLine(inv,c.pkv)}${statusLine(inv,c.bh)}${payLine(inv,c)}</div></details>
+    <details class="v-fold"${S.edit.ai?.open?" open":""} ontoggle="if(S.edit)S.edit.ai={...(S.edit.ai||{}),open:this.open}"><summary><h3>KI fragen</h3></summary>${aiHtml(inv,c)}</details>
+  `,`<button type="button" class="iconbtn" data-act="close" aria-label="Zurück">${ICO(I_BACK)}</button><button type="button" class="iconbtn" data-act="viewmenu" aria-label="Mehr" aria-haspopup="menu" aria-expanded="${!!S.edit.menu}">${ICO(I_DOTS,"dots")}</button>`);
+  $("#scrim .sheet").classList.add("page");
   $("#scrim").addEventListener("click",viewClick);
-  toolbarScroll();
+  if(keep)$("#scrim .sheet").scrollTop=keep;
   if(S.edit.jump){S.edit.jump=false;const el=$("#lgText")||$("#isText");if(el){el.scrollIntoView({block:"center"});el.focus({preventScroll:true})}}
   if(S.edit.focus){const el=document.querySelector(`[data-tk="${CSS.escape(S.edit.focus)}"]`);if(el)el.scrollIntoView({block:"start"});S.edit.focus=null}
 }
-// Fortschritt: Erfasst – Eingereicht – Bescheid – Geld – Bezahlt
-/* Schwebende Werkzeugleiste (wie Dokumente-App): weicht beim Herunterscrollen aus, kommt beim Hochscrollen zurück */
 /* v95: Rechnung und Bescheide (PDF) dieser Rechnung */
 function docList(inv){
   const ok=r=>!!(r?.fileId||r?.driveId||r?.url),L=[];
@@ -1491,31 +1561,6 @@ function docList(inv){
   for(const k of ["bh","pkv"])for(const {b} of itemsOf(inv.id,k)){if(!ok(b.file)||seen.has(b.id))continue;seen.add(b.id);
     L.push({label:`Bescheid ${SN(k)} vom ${dfmt(b.date)}`,ref:b.file})}
   return L;
-}
-function toolbarHtml(inv){
-  const has=!!(inv.doc?.fileId||inv.doc?.driveId||inv.doc?.url);
-  const docs=docList(inv);S.edit.docList=docs;
-  const I={doc:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
-    add:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9 14h6"/>',
-    edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
-    log:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    issue:'<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/>'};
-  const b=(act,ic,label,main)=>`<button type="button"${main?' class="main"':""} data-act="${act}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[ic]}</svg><span>${label}</span></button>`;
-  const many=docs.length>1||(docs.length===1&&!has);
-  const svg=ic=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[ic]}</svg>`;
-  const menu=S.edit.docMenu&&many?`<div class="docmenu" role="menu">${docs.map((d,n)=>`<button type="button" role="menuitem" data-act="opendocn" data-n="${n}">${svg("doc")}${esc(d.label)}</button>`).join("")}${has?"":`<button type="button" role="menuitem" data-act="adddoc">${svg("add")}Rechnung hinzufügen</button>`}</div>`:"";
-  const open=many?b("docmenu","doc","Öffnen",1):docs.length?b("opendocn","doc","Öffnen",1).replace('data-act="opendocn"','data-act="opendocn" data-n="0"'):b("adddoc","add","Beleg",1);
-  return `${menu}<nav class="ftb" id="viewBar" aria-label="Aktionen">${open}${b("edit","edit","Bearbeiten")}${b("logadd","log","Verlauf")}${b("issueadd","issue","Klären")}</nav>`;
-}
-function toolbarScroll(){
-  const sh=document.querySelector("#scrim .sheet"),bar=$("#viewBar");if(!sh||!bar)return;let last=sh.scrollTop;
-  sh.addEventListener("scroll",()=>{const y=sh.scrollTop,d=y-last;if(Math.abs(d)<6)return;
-    const end=y+sh.clientHeight>=sh.scrollHeight-24;bar.classList.toggle("away",d>0&&!end);last=y},{passive:true});
-}
-function stepDots(c){
-  const order=["einreichen","bescheid","geld","bezahlen","erledigt"],at=order.indexOf(c.step);
-  const L=["Eingereicht","Bescheid","Geld da","Bezahlt"];
-  return L.map((l,i)=>{const on=i<at||(i===3&&!c.unpaid);return `<span class="pstep ${on?"on":""}${i===at&&!on?" now":""}"><i></i>${l}</span>`}).join("");
 }
 /* ---- Genau ein nächster Schritt ---- */
 function nextHtml(inv,c){
@@ -1534,7 +1579,7 @@ function nextHtml(inv,c){
       +`<div class="btnrow"><button type="button" class="btn primary" data-act="bmoney" data-bid="${esc(b.id)}">Ja, Geld ist da</button></div>`}
   if(c.step==="bezahlen"||S.edit.showPay)return paySection(inv,c);
   if(c.klaeren.length)return P("Ablauf fertig. Offen ist nur noch der Punkt unter „Zu klären“.");
-  if(c.objOpen)return P("Widerspruch eingelegt. Das Ergebnis steht unter „Stand“.")+objHtml(inv,c.pkv.objOpen?c.pkv:c.bh);
+  if(c.objOpen)return P("Warten auf das Ergebnis des Widerspruchs.");
   return P("Alles erledigt. Hier ist nichts mehr zu tun.");
 }
 /* ---- Einreichen: erst Beihilfe, dann AXA ---- */
@@ -1558,7 +1603,7 @@ function submitHtml(inv,c){
       :`<button type="button" class="btn primary" data-act="subsave" ${f?"":"disabled"}>① PDF aufs Handy speichern</button><a class="btn" href="${AXA_APP}">AXA-App öffnen</a>`;
     return `<div class="line" style="${active?"":"opacity:.5"}"><div><div class="t">${i+1}. ${n}</div></div></div>
       ${active?`<div class="btnrow">${btn}<button type="button" class="btn done" data-act="sub" data-k="${k}">② Erledigt – bei ${n} eingereicht</button></div>${k==="pkv"&&S.edit.subSaved?`<p class="status" style="margin:4px 0 0;color:var(--ok)">Im Ordner Downloads gespeichert.</p>`:""}`:""}`}).join("");
-  const note=f===null?"Beleg wird geladen …":f===false?(inv.doc?.driveId&&!tokenValid()?"Beleg liegt in Drive. Für das Senden bitte in den Einstellungen anmelden.":"Kein Beleg vorhanden. Unten in der Leiste über „Beleg“ hinzufügen."):"";
+  const note=f===null?"Beleg wird geladen …":f===false?(inv.doc?.driveId&&!tokenValid()?"Beleg liegt in Drive. Für das Senden bitte in den Einstellungen anmelden.":"Kein Beleg vorhanden. Unter „Belege“ hinzufügen."):"";
   const y=+today().slice(0,4);
   const ehe=c.bh.state==="todo"&&eheNeeded(inv)?`<div class="task" style="margin:0 0 8px"><div class="t">Formular Ehepartner/in für ${y}</div><p class="status" style="margin:2px 0 6px">Die Beihilfe braucht einmal pro Jahr mit dem ersten Antrag für ${esc(inv.patient)} das Formular „Ehepartner/in / Lebenspartner/in“ mit den Einkünften aus ${y-2}. Ohne Formular lehnt sie die Rechnungen ab. Formular und Steuerbescheid ${y-2} mit diesem Antrag mitschicken.</p><div class="btnrow"><a class="btn" href="${EHE_FORM}" target="_blank" rel="noopener">Formular beim BVA</a><button type="button" class="btn primary" data-act="eheyear">Formular für ${y} ist eingereicht</button></div></div>`:"";
   return `${!PROD?`<p class="status" style="margin:0 0 8px;color:var(--warn)"><b>Testversion:</b> nur abhaken, nicht wirklich einreichen.</p>`:""}${ehe}${rows}${note?`<p class="status" style="margin:6px 0 0">${note}</p>`:""}`;
@@ -1572,7 +1617,7 @@ function paySection(inv,c){
   const p=payData(inv,c),canQr=!!(p.iban&&p.name&&p.amount>0),sent=!!S.edit.giroSent;
   const row=(k,label,val)=>`<span class="k">${label}</span><span class="v">${esc(val)||"–"}</span>${val?`<button type="button" class="btn" data-act="copy" data-k="${k}">Kopieren</button>`:"<span></span>"}`;
   return P(`${eur(p.amount)} an ${esc(p.name||"den Arzt")} überweisen.${canQr?" Der QR-Code geht an die Banking-App, dort nur noch bestätigen.":""}`)
-    +(p.iban?"":P(`<span style="color:var(--bad)">Die IBAN fehlt. Unten in der Leiste über „Bearbeiten“ eintragen.</span>`))
+    +(p.iban?"":P(`<span style="color:var(--bad)">Die IBAN fehlt. Oben rechts im Menü über „Bearbeiten“ eintragen.</span>`))
     +`<div class="btnrow">${canQr?`<button type="button" class="btn ${sent?"":"primary"}" data-act="giroshare">QR-Code an Banking-App senden</button>`:""}
       <button type="button" class="btn ${sent||!canQr?"primary":""}" data-act="paid">Heute bezahlt</button></div>
     <details style="margin-top:10px"><summary>Daten zum Abtippen</summary><div class="paygrid" style="margin-top:8px">
@@ -1650,20 +1695,18 @@ function statusLine(inv,x){
   sub=s.submitted?`eingereicht am ${dfmt(s.submitted)}${s.antrag?` · Antrag ${esc(s.antrag)}`:""}`:x.state==="done"?"eingereicht":BD("nicht eingereicht");
   if(x.state==="todo"){money="Geld: erst einreichen";amt=eur(x.expected)}
   else if(x.state==="wait"){money=WT(`Bescheid fehlt${x.waitDays>ASK_DAYS?` seit ${x.waitDays} Tagen`:""}`)+" · Geld noch nicht da";amt=eur(x.expected);
-    if(x.k==="bh"&&antragMissing(inv))extra=`<div class="srx"><span class="status">Antragsnummer aus der Beihilfe-App:</span>${antragInput(inv.id,"antraginv",' data-k="bh"')}</div>`}
+  }
   else{const b=x.b;bid=b.id;amt=eur(x.received);
     const inDates=x.list.filter(e=>(+e.it.refund||0)>0.004&&e.b.moneyIn).map(e=>e.b.moneyIn).sort();
     money=x.item?.direct?OK(`direkt an ${esc(x.item.direct)} gezahlt`):x.moneyOpen?WT(`Geld fehlt noch: ${eur(x.openAmt)}`)+(x.openAmt<x.received-0.004?` · ${eur(r2(x.received-x.openAmt))} schon da`:"")
       :x.received<=0.004?BD("kein Geld (abgelehnt)"):OK(`Geld da${inDates.length?" am "+dfmt(inDates[inDates.length-1]):""}`);
     money+=` · Bescheid ${dfmt(b.date)}${x.list.length>1?` (${x.list.length} Bescheide)`:""}`;
     if(x.diff>0.004)money+=` · ${BD(eur(x.diff)+" weniger")}${s.cutOk&&!s.obj?" · akzeptiert":""}`;
-    if(s.obj)extra=`<div class="srx status">Widerspruch vom ${dfmt(s.obj.date)}: ${!s.obj.result?"Ergebnis offen":s.obj.result==="nachzahlung"?"Nachzahlung erhalten":"abgelehnt"}</div>`+(!s.obj.result?objHtml(inv,x):"")}
+    if(s.obj)extra=`<div class="srx status">Widerspruch vom ${dfmt(s.obj.date)}: ${!s.obj.result?"Ergebnis offen":s.obj.result==="nachzahlung"?"Nachzahlung erhalten":"abgelehnt"}</div>`}
   const left=`<span class="l"><b>${SN(x.k)}</b><span>${sub}</span><span>${money}</span></span><span class="a${x.state==="wait"||x.state==="todo"?" est":""}">${amt}</span>`;
   return (bid?`<button type="button" class="srow" data-bid="${esc(bid)}">${left}${CHEV}</button>`:`<div class="srow">${left}<span class="chev"></span></div>`)+extra;
 }
 // v110: Verweis auf den Behandlungsplan
-function planLine(inv){const p=inv.planId&&S.plans.find(x=>x.id===inv.planId);if(!p)return "";
-  return `<button type="button" class="srow" data-act="planopen" data-plan="${esc(p.id)}"><span class="l"><b>Plan</b><span>${esc(planTitle(p))}${inv.planAuto?" · automatisch zugeordnet":""}</span><span>Summe laut Plan ${eur(p.amount)}</span></span><span class="a"></span>${CHEV}</button>`}
 function payLine(inv,c){
   const paid=!c.unpaid;
   let st=paid?(c.open<-0.004?BD(`${eur(-c.open)} zu viel überwiesen`):isApo(inv)&&!inv.payment?.date?OK("in der Apotheke bezahlt"):OK(`überwiesen am ${dfmt(inv.payment?.date)}`))
@@ -1697,7 +1740,7 @@ function aiHtml(inv,c){
     <div class="btnrow"><button type="button" class="btn primary" data-act="aiask">Fragen</button></div>
     ${a.busy?`<p class="status">Die KI denkt nach …</p>`:a.err?`<p class="status" style="color:var(--bad)">${esc(a.err)}</p>`:a.answer?`<div class="status" style="white-space:pre-wrap;margin-top:6px;color:var(--ink,inherit)">${esc(a.answer)}</div><p class="status" style="margin:4px 0 0;font-size:12px">Antwort einer KI – bei wichtigen Entscheidungen den Bescheid selbst prüfen.</p>`:""}`;
 }
-const AI_SKIP=new Set(["aiask","aisuggest","aisugdo","aisugno","logadd","logsave","logno","issueadd","issuesave","issueno","edit","del","close","copy","copytxt","bopen","cancel","save","guidestart","gstop","gnext","giroshare","subshare","dupopen"]);
+const AI_SKIP=new Set(["aiask","aisuggest","aisugdo","aisugno","logadd","logsave","logno","issueadd","issuesave","issueno","edit","del","close","copy","copytxt","bopen","cancel","save","guidestart","gstop","gnext","giroshare","subshare","dupopen","viewmenu","opendocn","adddoc","planopen"]);
 async function aiSuggest(inv){
   const c=calc(inv);
   const acts=[...document.querySelectorAll("#scrim [data-act]")].filter(x=>!AI_SKIP.has(x.dataset.act)&&!x.disabled&&x.offsetParent!==null&&x.textContent.trim())
@@ -1741,38 +1784,14 @@ function historyHtml(inv,c){
   ev.sort((a,b)=>a[0].localeCompare(b[0]));
   return `<div>${ev.map(([d,t])=>`<div class="hrow"><span class="num">${dfmt(d)}</span><span>${t}</span></div>`).join("")}</div>`;
 }
-/* ---- Weitere Aktionen ---- */
-function moreHtml(inv,c){
-  const b=(act,label,k)=>`<button type="button" class="btn" data-act="${act}"${k?` data-k="${k}"`:""}>${label}</button>`,L=[];
-  for(const x of [c.pkv,c.bh]){if(x.state==="na")continue;
-    if(x.state==="wait")L.push(b("ask",`${SN(x.k)}: Betrag ohne Bescheid eintragen`,x.k));
-    if(x.state==="wait"||x.state==="done")L.push(b("resub",`${SN(x.k)}: erneut einreichen`,x.k));}
-  if(c.unpaid&&c.step!=="bezahlen"&&!S.edit.showPay)L.push(b("paysec","Schon jetzt überweisen"));
-  if(c.unpaid)L.push(b("feeask",c.fee>0?"Mahngebühr ändern":"Mahnung erhalten"));
-  return `
-    ${S.edit.issueAsk?`<div class="sec" style="margin-top:10px"><label class="f">Art<select id="isKind">${["fehlbuchung","nachreichen","original","nachfrage","sonst"].map(k=>`<option value="${k}">${esc(TASK_LABEL[k])}</option>`).join("")}</select></label>
-      <label class="f">Was ist zu klären?<input id="isText" placeholder="z. B. AXA hat auf Olgun statt Ikra gebucht"></label>
-      <div class="btnrow"><button type="button" class="btn primary" data-act="issuesave">Hinzufügen</button><button type="button" class="btn" data-act="issueno">Abbrechen</button></div></div>`:""}
-    ${S.edit.logAsk?`<div class="sec" style="margin-top:10px"><label class="f">Datum<input id="lgDate" type="date" value="${today()}"></label>
-      <label class="f">Was wurde gemacht? (Verlauf)<input id="lgText" placeholder="z. B. Formular mit Steuerbescheid an die Beihilfe, Antrag 9981190"></label>
-      <label class="f">Kurzer Stand für die Karte (optional)<input id="lgShort" placeholder="z. B. Nachweis bei der Beihilfe eingereicht"></label>
-      <div class="btnrow"><button type="button" class="btn primary" data-act="logsave">Eintragen</button><button type="button" class="btn" data-act="logno">Abbrechen</button></div></div>`:""}
-    <div class="morelist">${L.join("")}</div>`;
-}
-/* v90: KI, Verlauf und Aktionen in einem eingeklappten Kasten „Mehr“ */
-function mehrHtml(inv,c){
-  const open=S.edit.moreOpen||S.edit.ai?.open||S.edit.logAsk||S.edit.issueAsk;
-  return `<details class="sec mehr"${open?" open":""} ontoggle="if(S.edit)S.edit.moreOpen=this.open"><summary><h3>Mehr</h3></summary>
-    ${moreHtml(inv,c).includes("data-act")?`<h4>Aktionen</h4>${moreHtml(inv,c)}`:moreHtml(inv,c)}
-    <h4>Verlauf</h4>${historyHtml(inv,c)||'<p class="status" style="margin:0">Noch keine Einträge.</p>'}
-    <h4>KI fragen</h4>${aiHtml(inv,c)}</details>`;
-}
 async function viewClick(e){
   const bb=e.target.closest("[data-bid]");if(bb&&!bb.dataset.act){openBescheid(bb.dataset.bid);return}
   const b=e.target.closest("[data-act]");if(!b)return;
   const inv=structuredClone(S.inv.find(x=>x.id===S.edit.id));const k=b.dataset.k;
+  const act0=b.dataset.act;if(act0!=="viewmenu"&&S.edit)S.edit.menu=false;
   const again=()=>drawView();
-  switch(b.dataset.act){
+  switch(act0){
+    case "viewmenu":S.edit.menu=!S.edit.menu;return again();
     case "close":S.guide=null;closeSheet();return render();
     case "planopen":closeSheet();return openPlan(b.dataset.plan);
     case "gnext":return guideNext();
@@ -1781,19 +1800,19 @@ async function viewClick(e){
     case "edit":{const urls=S.edit.urls;S.edit.urls=[];urls.forEach(u=>URL.revokeObjectURL(u));return openEditor(inv)}
     case "sub":{if((inv.log||[]).some(l=>/^Neu einzureichen bei/.test(l.text)&&l.date<=today())&&!(inv.log||[]).some(l=>l.short&&l.date===today()&&l.short.includes(SN(k))))inv.log=[...inv.log,{date:today(),text:`Bei ${SN(k)} neu eingereicht`,short:`Bei ${SN(k)} neu eingereicht`}];
       inv[k].submitted=today();await saveInvoice(inv);const c1=calc(inv);
-      toast(k==="bh"?"Beihilfe: eingereicht. Jetzt die Antragsnummer aus der Beihilfe-App eintragen.":c1.step==="einreichen"?`${SN(k)}: eingereicht. Jetzt ${SN(k==="pkv"?"bh":"pkv")}.`:"Eingereicht. Die Rechnung wartet jetzt unter „Läuft“ auf den Bescheid.");return again()}
+      toast(k==="bh"?"Beihilfe: eingereicht. Jetzt die Antragsnummer aus der Beihilfe-App eintragen.":c1.step==="einreichen"?`${SN(k)}: eingereicht. Jetzt ${SN(k==="pkv"?"bh":"pkv")}.`:"Eingereicht. Die Rechnung wartet jetzt unter „Unterwegs“ auf den Bescheid.");return again()}
     case "antraginv":{const n=await saveAntrag(b.dataset.d,[b.dataset.d]);if(n){render();again()}return}
     case "subsave":{const f=S.edit.subFile;if(!f)return;const u=URL.createObjectURL(f);const a=document.createElement("a");a.href=u;a.download=/\.pdf$/i.test(f.name)?f.name:f.name+".pdf";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);
       S.edit.subSaved=true;toast("PDF gespeichert. Jetzt die AXA-App öffnen.");return again()}
     case "subshare":{const f=S.edit.subFile;if(!f)return;if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:f.name})}catch{}}else toast("Teilen wird hier nicht unterstützt");return}
     case "proofcap":{if(!googleReady())return;const id=inv.id;closeSheet();const r=await scanDocument(`Bescheid ${SN(k)} scannen`);if(r)openProof(r,{k,id});else openView(id);return}
     case "bmoney":await moneyIn(b.dataset.bid);return again();
-    case "ask":S.edit.ask=k;S.edit.moreOpen=false;again();$(".nextstep")?.scrollIntoView({block:"center"});return;
+    case "ask":S.edit.ask=k;again();$(".nextstep")?.scrollIntoView({block:"center"});return;
     case "askno":S.edit.ask=null;return again();
     case "got":{const v=numIn($("#askAmt").value)||0;S.edit.ask=null;
       await saveBescheid({k,date:today(),appId:null,total:v,manual:true,file:{},items:[{invId:inv.id,refund:v}],moneyIn:today()});
       toast("Eingetragen als Bescheid ohne Dokument, Geld als da markiert");return again()}
-    case "resub":S.edit.resub=k;S.edit.moreOpen=false;again();$(".nextstep")?.scrollIntoView({block:"center"});return;
+    case "resub":S.edit.resub=k;again();$(".nextstep")?.scrollIntoView({block:"center"});return;
     case "resubno":S.edit.resub=null;return again();
     case "eheyear":S.settings.eheYear=today().slice(0,4);await saveSettings();toast(`Formular Ehepartner/in für ${S.settings.eheYear} vermerkt`);return again();
     case "resubok":{if(b.dataset.ehe){S.settings.eheYear=today().slice(0,4);await saveSettings()}
@@ -1815,14 +1834,14 @@ async function viewClick(e){
       if(!btn){toast("Aktion ist nicht mehr verfügbar");return drawView()}
       btn.click();return}
     case "aiask":{const q=b.dataset.q||($("#aiQ")?.value||"").trim();if(!q){toast("Bitte eine Frage eingeben");return}return askAI(S.inv.find(x=>x.id===S.edit.id),calc(S.inv.find(x=>x.id===S.edit.id)),q)}
-    case "logadd":S.edit.logAsk=true;S.edit.moreOpen=true;S.edit.jump=true;return again();
+    case "logadd":S.edit.logAsk=true;S.edit.jump=true;return again();
     case "logno":S.edit.logAsk=false;return again();
     case "logsave":{const t=$("#lgText").value.trim();if(!t){toast("Bitte kurz beschreiben");return}
       const sh=$("#lgShort").value.trim();inv.log=[...(inv.log||[]),{date:$("#lgDate").value||today(),text:t,...(sh?{short:sh}:{})}];S.edit.logAsk=false;await saveInvoice(inv);toast("Im Verlauf eingetragen");return again()}
-    case "issueadd":S.edit.issueAsk=true;S.edit.moreOpen=true;S.edit.jump=true;return again();
+    case "issueadd":S.edit.issueAsk=true;S.edit.jump=true;return again();
     case "issueno":S.edit.issueAsk=false;return again();
     case "issuesave":{const t=$("#isText").value.trim();if(!t){toast("Bitte kurz beschreiben");return}
-      inv.issues=[...(inv.issues||[]),{id:uid(),kind:$("#isKind").value,text:t,created:today(),done:null}];S.edit.issueAsk=false;await saveInvoice(inv);toast("Punkt steht jetzt unter „Zu tun › Klären“");return again()}
+      inv.issues=[...(inv.issues||[]),{id:uid(),kind:$("#isKind").value,text:t,created:today(),done:null}];S.edit.issueAsk=false;await saveInvoice(inv);toast("Punkt liegt jetzt im Stapel");return again()}
     case "feeask":S.edit.feeAsk=true;again();$(".nextstep")?.scrollIntoView({block:"center"});$("#feeAmt")?.focus();return;
     case "feeno":S.edit.feeAsk=false;return again();
     case "feesave":inv.fee=numIn($("#feeAmt").value||"0")||0;S.edit.feeAsk=false;await saveInvoice(inv);toast(inv.fee?`Mahngebühr ${eur(inv.fee)} eingetragen`:"Mahngebühr entfernt");return again();
@@ -1839,8 +1858,7 @@ async function viewClick(e){
     case "paysec":S.edit.showPay=true;again();$(".nextstep")?.scrollIntoView({block:"start"});return;
     case "copy":{const p=payData(inv,calc(inv));let v=p[k];if(k==="amount")v=p.amount.toFixed(2).replace(".",",");try{await navigator.clipboard.writeText(String(v));toast("Kopiert: "+v)}catch{toast(String(v))}return}
     case "opendoc":return openRef(inv.doc);
-    case "docmenu":S.edit.docMenu=!S.edit.docMenu;return again();
-    case "opendocn":{const d=S.edit.docList?.[+b.dataset.n];S.edit.docMenu=false;if(d){await openRef(d.ref)}return again()}
+    case "opendocn":{const d=S.edit.docList?.[+b.dataset.n];if(d)await openRef(d.ref);return}
     case "adddoc":{closeSheet();const r=await scanDocument("Rechnung scannen");if(!r)return openView(inv.id);const f=r.pdf||r.file;const blob=f.type.startsWith("image/")?await shrink(f,2200,0.85):f;
       inv.doc={fileId:await storeFile(blob,fname(inv,blob)),own:true};await saveInvoice(inv);return openView(inv.id)}
   }
@@ -2040,13 +2058,8 @@ function planRow(p){
   return `<button type="button" class="h-task h-row" data-plan="${esc(p.id)}">${ini(p.patient)}<span class="t"><b>${esc(planTitle(p))}</b><span>${esc(p.patient)} · ${eur(p.amount)}${st?" · "+esc(st):""}${n?` · ${n} Rechnung${n===1?"":"en"}`:""}</span></span>${CHEV}</button>`;
 }
 function plansLaeuftHtml(){
-  const mine=S.plans.filter(planMine).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
-  const open=mine.filter(p=>!p.done&&!planTodo(p)),fin=mine.filter(p=>p.done);
-  if(!open.length&&!fin.length)return "";
-  let h=sectionHead("Behandlungspläne",open.length||null);
-  if(open.length)h+=`<div class="h-box">${open.map(planRow).join("")}</div>`;
-  if(fin.length)h+=grp("plaene-fertig","Abgeschlossene Pläne",`${fin.length}`,"",`<div class="h-box">${fin.map(planRow).join("")}</div>`,false);
-  return h;
+  const open=S.plans.filter(p=>planMine(p)&&!p.done&&!planTodo(p)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  return open.length?sectionHead("Behandlungspläne",open.length)+`<div class="h-box">${open.map(planRow).join("")}</div>`:"";
 }
 
 /* ================= Dateien von außen: Teilen-Menü und „Öffnen mit“ ================= */
@@ -3283,6 +3296,7 @@ function openSettings(focus){
     <details class="sec fold"><summary><h3>Familie</h3><span class="status">${s.people.length} Personen</span></summary>${rows}
       <h3 style="margin-top:6px">Anteile</h3>${rates}<p class="status" style="margin:0">Gilt für neue Rechnungen.</p></details>
     <details class="sec fold"><summary><h3>Fristen</h3><span class="status">${s.payDays} Tage, Warnung ${s.warnDays??7} Tage vorher</span></summary><div class="grid2">${field("Zahlungsfrist (Tage)","payD",s.payDays,"number")}${field("Warnen vorher (Tage)","warnD",s.warnDays??7,"number")}</div></details>
+    ${s.konto?`<details class="sec fold"><summary><h3>Kontoauszug</h3><span class="status">Sparkasse, CSV</span></summary><p class="status" style="margin:0">Sucht im Kontoauszug nach Geld von AXA und Beihilfe und schlägt vor, was als „Geld ist da“ gilt.</p><div class="btnrow"><button type="button" class="btn" data-act="csvpick">Kontoauszug einlesen</button></div></details>`:""}
     <details class="sec fold"><summary><h3>KI-Hilfe</h3><span class="status">${s.aiKey?"eingerichtet":"nicht eingerichtet"}</span></summary>
       ${s.aiKey&&!S.edit.aiEdit?`<div class="setline"><span class="status" style="margin:0">Eingerichtet</span><button type="button" class="btn" data-act="aiedit">Ändern</button></div>`
       :`<label class="f">Schlüssel (APP_KEY aus Cloudflare)<input id="aiKey" type="password" autocomplete="off" value="${esc(s.aiKey||"")}" placeholder="noch nicht eingetragen"></label>
@@ -3303,6 +3317,7 @@ function openSettings(focus){
       case "aiedit":{const ae=document.createElement("div");ae.innerHTML=`<label class="f">Schlüssel (APP_KEY aus Cloudflare)<input id="aiKey" type="password" autocomplete="off" value="${esc(S.settings.aiKey||"")}"></label>`;b.closest(".setline").replaceWith(ae.firstElementChild);$("#aiKey").focus();return}
       case "link":closeSheet();return connectDrive();
       case "testload":closeSheet();return testLoad();
+      case "csvpick":closeSheet();$("#pickCsv").value="";return $("#pickCsv").click();
       case "sync":closeSheet();return syncNow();
       case "import":if(PROD&&S.settings.importedAt)return;return importFromDrive();
       case "importfile":{const p=$("#pickBackup");p.value="";p.onchange=async()=>{const f=p.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.invoices))throw 0;importPreview(d,"Sicherungsdatei "+f.name)}catch{setStatus("Datei nicht lesbar. Bitte eine Sicherung der App wählen.",true)}};p.click();return}
