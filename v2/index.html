@@ -621,6 +621,17 @@ button.u-row,button.u-t{cursor:pointer}
 .frist b{font-weight:600}.frist span span{font-size:14px;color:var(--muted)}
 .frist .chev{width:18px;height:18px;flex:none;color:var(--muted)}
 .chk{margin:0 0 10px;padding:10px 12px;border:1px solid var(--ziegel);border-radius:6px;background:var(--error-container);color:var(--on-error-container);font-size:14.5px}
+/* ===== Quitt: ruhige Startseite ===== */
+.frist{min-height:50px}.frist b{flex:1}
+.tk-free{padding:34px 18px;text-align:center;align-items:center}
+.tk-w{margin:0 0 12px;text-align:center;color:var(--error);font-weight:600}
+.folds{display:flex;flex-direction:column;margin-top:6px}
+.fold-r{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:0 2px;border:0;border-bottom:1px solid var(--outline-variant);background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.fold-r b{flex:1;font-size:16px;font-weight:600}.fold-r span{color:var(--muted);font-variant-numeric:tabular-nums}
+.fold-r .chev{width:18px;height:18px;flex:none;color:var(--muted);transform:rotate(90deg)}
+.fold-r[aria-expanded="true"] .chev{transform:rotate(-90deg)}
+.fold-c{padding:0 0 14px 12px}
+.u-t span.warn{color:var(--error);font-weight:600}
 </style>
 </head>
 <body>
@@ -1002,19 +1013,16 @@ function stackItems(rows){
   return out}
 // Fristen auf einen Blick: droht irgendwo eine Mahnung?
 function fristHtml(){
-  const {due,skip}=payable(),over=due.filter(x=>x.c.overdue),sum=l=>eur(r2(l.reduce((a,x)=>a+x.c.open,0))),n=l=>`${l.length} Rechnung${l.length===1?"":"en"}`;let cls="ok",t,u;
-  if(over.length){cls="bad";t=`${n(over)} überfällig · ${sum(over)}`;u="Bitte zuerst bezahlen, sonst kommt eine Mahnung."}
-  else if(due.length){cls="soon";t=`${n(due)} bald fällig · ${sum(due)}`;u=`Nächste Frist: ${dfmt(due[0].c.due).slice(0,6)}`+(S.settings.konto?skip.length?", Unterkonto reicht nicht für alle":", Unterkonto reicht":"")}
-  else{const nx=S.inv.map(i=>({i,c:calc(i)})).filter(x=>x.c.unpaid&&x.c.due).sort((a,b)=>a.c.due.localeCompare(b.c.due))[0];
-    t="Keine Mahnung in Sicht";u=nx?`Nächste Frist: ${dfmt(nx.c.due).slice(0,6)}, ${esc(title(nx.i))}`:"Alle Ärzte sind bezahlt."}
-  return `<button type="button" class="frist ${cls}" data-area="konto"><i></i><span><b>${t}</b><span>${u}</span></span>${CHEV}</button>`}
+  const {due}=payable(),over=due.filter(x=>x.c.overdue).length,n=k=>`${k} Rechnung${k===1?"":"en"}`;
+  const [cls,t]=over?["bad",`${n(over)} überfällig`]:due.length?["soon",`${n(due.length)} fällig bis ${dfmt(due[due.length-1].c.due).slice(0,6)}`]:["ok","Keine Mahnung in Sicht"];
+  return `<button type="button" class="frist ${cls}" data-area="konto"><i></i><b>${t}</b>${CHEV}</button>`}
 // Vor dem Bezahlen prüfen: Gründe, warum der Betrag zu hoch oder schon bezahlt sein könnte
 function payChecks(inv,c){const out=[];
   const d=findDuplicate(inv);
-  if(d){const dc=calc(d);out.push(`Vorsicht, vielleicht doppelt: ${title(d)} vom ${dfmt(d.invoiceDate)} über ${eur(d.amount)} ${dc.unpaid?"ist auch noch offen":`ist schon bezahlt${d.payment?.date?` (${dfmt(d.payment.date)})`:""}`}. Erst vergleichen.`)}
+  if(d){const dc=calc(d);out.push(["Vielleicht doppelt",`Vorsicht, vielleicht doppelt: ${title(d)} vom ${dfmt(d.invoiceDate)} über ${eur(d.amount)} ${dc.unpaid?"ist auch noch offen":`ist schon bezahlt${d.payment?.date?` (${dfmt(d.payment.date)})`:""}`}. Erst vergleichen.`])}
   for(const x of sides(c)){if(!x.cutOpen)continue;
-    if(x.reason==="gebuehr")out.push(`${SN(x.k)} sagt, der Arzt hat ${eur(x.diff)} falsch abgerechnet. Erst klären, ob eine korrigierte Rechnung kommt.`);
-    if(x.reason==="doppelt")out.push(`${SN(x.k)} hat diese Rechnung schon einmal abgerechnet. Erst prüfen, ob du sie schon bezahlt hast.`)}
+    if(x.reason==="gebuehr")out.push(["Vielleicht falsch abgerechnet",`${SN(x.k)} sagt, der Arzt hat ${eur(x.diff)} falsch abgerechnet. Erst klären, ob eine korrigierte Rechnung kommt.`]);
+    if(x.reason==="doppelt")out.push(["Vielleicht schon bezahlt",`${SN(x.k)} hat diese Rechnung schon einmal abgerechnet. Erst prüfen, ob du sie schon bezahlt hast.`])}
   return out}
 const sides=c=>[c.pkv,c.bh];
 const dueShort=c=>c.overdue?`überfällig seit ${dfmt(c.due).slice(0,6)}`:c.due?`fällig ${dfmt(c.due).slice(0,6)}`:"";
@@ -1046,9 +1054,9 @@ function routeSvg(c,now=[],o={}){
     const direct=x.item?.direct,amt=x.state==="done"?eur(x.received):"ca. "+eur(x.expected);
     if(D){const inD=x.list.map(e=>e.b.moneyIn).filter(Boolean).sort().pop(),dd=[x.s.submitted&&sd(x.s.submitted),n>1&&x.b?.date&&sd(x.b.date),n>2&&(direct?"direkt":x.received>0.004&&inD?sd(inD):"")];
       dd.forEach((t,j)=>{if(t)txt+=`<text class="dat" x="${RX[j+1]}" y="${x.k==="pkv"?y-17:y+27}" text-anchor="middle">${t}</text>`})}
-    txt+=`<text class="amt ${x.k}" x="${D?20:80}" y="${ly}">${SN(x.k)} ${amt}</text>`;
+    txt+=`<text class="amt ${x.k}" x="${D?20:80}" y="${ly}">${SN(x.k)}${o.plain?"":" "+amt}</text>`;
     const pill=x.objOpen?["Widerspruch läuft","#33291c"]:x.cutOpen?[eur(x.diff)+" gekürzt","#b03a22"]:null;
-    if(pill)txt+=`<rect x="212" y="${ly-16}" width="128" height="23" rx="4" fill="${pill[1]}"/><text class="cut" x="276" y="${ly}" text-anchor="middle">${pill[0]}</text>`;
+    if(pill&&!o.plain)txt+=`<rect x="212" y="${ly-16}" width="128" height="23" rx="4" fill="${pill[1]}"/><text class="cut" x="276" y="${ly}" text-anchor="middle">${pill[0]}</text>`;
     say.push(`${SN(x.k)}: ${["noch nicht eingereicht","eingereicht, Bescheid fehlt","Bescheid da, Geld fehlt",direct?"direkt an die Klinik gezahlt":"Geld ist da"][n]}, ${amt}${pill?", "+pill[0]:""}`)}
   const ac=now.includes("arzt");
   dots+=`<circle cx="${RX[0]}" cy="${M}" r="8" class="on"/><circle cx="${RX[4]}" cy="${M}" r="${ac?11:9}" class="${ac?"now":paid?"on":""}"/>`;
@@ -1063,36 +1071,36 @@ function routeMini(c){const E=[6,30,54,78];
 function ticketHtml(x){
   if(x.kind==="antrag")return `<div class="tk-top"><b class="tk-t">Antragsnummer eintragen</b><span class="tk-m">Beihilfe, eingereicht am ${dfmt(x.date)}</span></div><div class="tk-b"><p class="tk-p">${x.list.map(i=>`${esc(title(i))} (${esc(i.patient)})`).join(", ")}</p>${antragInput(x.date,"antragsave")}</div>`;
   if(x.kind==="plan")return `<button type="button" class="tk-top" data-plan="${esc(x.p.id)}"><b class="tk-t">${esc(planTitle(x.p))}</b><span class="tk-m">${esc(x.p.patient)} · Behandlungsplan</span></button><div class="tk-b"><p class="tk-p">Einreichen bei ${["pkv","bh"].filter(k=>planSide(x.p,k).state==="todo").map(SN).join(" und ")}</p><button type="button" class="btn primary tk-go" data-plan="${esc(x.p.id)}">Plan öffnen</button></div>`;
-  const {i,c}=x,key=x.t?taskKey(x.t):"pay";let note="",lab;
-  if(x.kind==="pay"){lab=`${eur(c.open)} bezahlen`;const w=sides(c).filter(z=>z.state==="wait"||z.moneyOpen).map(z=>SN(z.k));const chk=payChecks(i,c);if(chk.length)note=chk[0];else if(x.short>0.004)note=`Dein Unterkonto reicht nicht, es fehlen ${eur(x.short)}. Vom Girokonto bezahlen oder beim Arzt um Aufschub bitten.`;else if(w.length)note=`Das Geld von ${w.join(" und ")} fehlt noch. Bezahlen vermeidet eine Mahnung${S.settings.konto?", dein Unterkonto reicht":""}.`}
-  else if(x.kind==="submit"){const w=sides(c).filter(z=>z.state==="todo").map(z=>SN(z.k));lab=w.length===2?"Einreichen":`Bei ${w[0]} einreichen`;if(c.bh.state==="todo"&&eheNeeded(i))note="Formular Ehepartner/in mitschicken."}
-  else{lab="Jetzt klären";note=taskLine(i,c,x.t)}
-  return `<button type="button" class="tk-top" data-open="${esc(i.id)}"><span class="tk-r"><b class="tk-t">${esc(title(i))}</b><b class="tk-t tk-a">${eur(c.amount)}</b></span><span class="tk-m">${esc(i.patient)}${i.invoiceDate?` · Rechnung vom ${dfmt(i.invoiceDate)}`:""}${c.unpaid&&c.due?` · <span class="${c.overdue||c.dueSoon?"warn":""}">${dueShort(c)}</span>`:""}</span></button>
-    <div class="tk-b">${routeSvg(c,routeNow(x),{apo:isApo(i)})}${note?`<p class="tk-p">${esc(note)}</p>`:""}<button type="button" class="btn primary tk-go" data-act="stackgo" data-id="${esc(i.id)}" data-key="${esc(key)}">${esc(lab)}</button></div>`}
+  const {i,c}=x,key=x.t?taskKey(x.t):"pay",urgent=c.unpaid&&(c.overdue||c.dueSoon);let note="",lab;
+  if(x.kind==="pay"){lab="Bezahlen";note=payChecks(i,c)[0]?.[0]||(x.short>0.004?"Unterkonto reicht nicht":"")}
+  else if(x.kind==="submit"){const w=sides(c).filter(z=>z.state==="todo").map(z=>SN(z.k));lab=w.length===2?"Einreichen":`Bei ${w[0]} einreichen`;if(c.bh.state==="todo"&&eheNeeded(i))note="Mit Formular Ehepartner/in"}
+  else lab=TASK_SHORT[x.t.t]||"Klären";
+  return `<button type="button" class="tk-top" data-open="${esc(i.id)}"><span class="tk-r"><b class="tk-t">${esc(title(i))}</b><b class="tk-t tk-a">${eur(x.kind==="pay"?c.open:c.amount)}</b></span><span class="tk-m">${esc(i.patient)}${urgent?` · <span class="warn">${dueShort(c)}</span>`:""}</span></button>
+    <div class="tk-b">${routeSvg(c,routeNow(x),{apo:isApo(i),plain:true})}${note?`<p class="tk-w">${esc(note)}</p>`:""}<button type="button" class="btn primary tk-go" data-act="stackgo" data-id="${esc(i.id)}" data-key="${esc(key)}">${esc(lab)}</button></div>`}
+// Startseite: beantwortet nur „Droht eine Mahnung?“ und „Muss ich etwas tun?“. Der Rest ist zugeklappt.
 function homeHtml(rows){
-  const st=stackItems(rows),n=st.length-1;
-  let h=fristHtml()+`<section class="h-sec stack"><div class="st-h"><h2>Du bist dran</h2>${n>0?`<button type="button" class="h-more" data-act="stackall" aria-expanded="${!!S.stackShow}">${S.stackShow?"Stapel zuklappen":`noch ${n} im Stapel`}</button>`:""}</div>`;
-  if(!st.length)h+=`<div class="ticket"><div class="tk-top"><b class="tk-t">Alles erledigt</b><span class="tk-m">Du musst gerade nichts tun.</span></div></div>`;
-  else{h+=`${n>1?`<div class="st-l st-2"></div>`:""}${n>0?`<div class="st-l st-1"></div>`:""}<div class="ticket">${ticketHtml(st[0])}</div>`;
-    if(S.stackShow&&n>0)h+=`<div class="u-list">${st.slice(1).map(x=>`<button type="button" class="u-row" data-act="stacktop" data-key="${esc(x.key)}"><span class="u-t"><b>${esc(stackTitle(x))}</b><span>${esc(stackSub(x))}</span></span>${x.c?`<span class="u-a">${eur(x.kind==="pay"?x.c.open:x.c.amount)}</span>`:""}</button>`).join("")}</div>`;
-    if(st.filter(x=>x.c?.step==="einreichen").length>1)h+=`<button type="button" class="h-more" data-act="selstart">Mehrere als eingereicht markieren</button>`}
-  return h+`</section>`+unterwegsHtml(rows,new Set(st.filter(x=>x.i).map(x=>x.i.id)))}
+  const st=stackItems(rows),n=st.length-1,u=unterwegsHtml(rows,new Set(st.filter(x=>x.i).map(x=>x.i.id)));
+  let h=fristHtml()+`<section class="h-sec stack">`;
+  if(!st.length)h+=`<div class="ticket"><div class="tk-top tk-free"><b class="tk-t">Nichts zu tun</b></div></div>`;
+  else h+=`${n>1?`<div class="st-l st-2"></div>`:""}${n>0?`<div class="st-l st-1"></div>`:""}<div class="ticket">${ticketHtml(st[0])}</div>`;
+  const fold=(act,label,cnt,open,inner)=>`<button type="button" class="fold-r" data-act="${act}" aria-expanded="${!!open}"><b>${label}</b><span>${cnt}</span>${CHEV}</button>${open?`<div class="fold-c">${inner}</div>`:""}`;
+  h+=`</section><section class="folds">`;
+  if(n>0)h+=fold("stackall","Danach im Stapel",n,S.stackShow,`<div class="u-list">${st.slice(1).map(x=>`<button type="button" class="u-row" data-act="stacktop" data-key="${esc(x.key)}"><span class="u-t"><b>${esc(stackTitle(x))}</b><span>${esc(stackSub(x))}</span></span>${x.c?`<span class="u-a">${eur(x.kind==="pay"?x.c.open:x.c.amount)}</span>`:""}</button>`).join("")}</div>${st.filter(x=>x.c?.step==="einreichen").length>1?`<button type="button" class="h-more" data-act="selstart">Mehrere als eingereicht markieren</button>`:""}`);
+  if(u.n)h+=fold("unterwegs","Unterwegs",u.n,S.unterwegsShow,u.html);
+  return h+`</section>`}
 /* ---- Unterwegs: wartet auf AXA oder Beihilfe ---- */
-const U_MAX=6;
 function unterwegsHtml(rows,inStack){
   const m=moneyModel(rows),oldG=new Map();
-  for(const x of m.old){const g=oldG.get(x.bid)||{bid:x.bid,lab:x.sub,amt:0,items:[],old:true};g.amt=r2(g.amt+x.amt);g.items.push(x);oldG.set(x.bid,g)}
-  let h=`<section class="h-sec"><h2>Unterwegs</h2>`,any=false;
-  const money=[...oldG.values(),...m.way.values()];
-  if(money.length){any=true;h+=`<div class="u-list">${money.map(g=>`<div class="u-row"><button type="button" class="u-t" data-bid="${esc(g.bid)}"><b>${esc(SN(S.besch.find(b=>b.id===g.bid)?.k))} · ${eur(g.amt)}</b><span>Bescheid vom ${dfmt(S.besch.find(b=>b.id===g.bid)?.date)} · ${g.items.length===1?esc(title(g.items[0].i)):g.items.length+" Rechnungen"}${g.total&&g.total-g.amt>0.004?` · Korrektur, gesamt ${eur(g.total)}`:""}</span>${g.old?`<span class="warn">Älter als 3 Wochen, bitte im Konto prüfen</span>`:""}</button><button type="button" class="btn primary" data-act="bmoney" data-bid="${esc(g.bid)}">Geld ist da</button></div>`).join("")}</div>`}
+  for(const x of m.old){const g=oldG.get(x.bid)||{bid:x.bid,amt:0,items:[],old:true};g.amt=r2(g.amt+x.amt);g.items.push(x);oldG.set(x.bid,g)}
+  const money=[...oldG.values(),...m.way.values()],B=g=>S.besch.find(b=>b.id===g.bid);
+  let h="";
+  if(money.length)h+=`<div class="u-list">${money.map(g=>`<div class="u-row"><button type="button" class="u-t" data-bid="${esc(g.bid)}"><b>${esc(SN(B(g)?.k))} · ${eur(g.amt)}</b><span class="${g.old?"warn":""}">Bescheid vom ${dfmt(B(g)?.date).slice(0,6)}</span></button><button type="button" class="btn primary" data-act="bmoney" data-bid="${esc(g.bid)}">Geld ist da</button></div>`).join("")}</div>`;
   const w=rows.filter(r=>r.c.step==="bescheid"&&!inStack.has(r.i.id)).map(r=>({...r,d:sides(r.c).filter(x=>x.state==="wait").map(x=>x.s.submitted).sort()[0]||""})).sort((a,b)=>a.d.localeCompare(b.d));
   const ob=rows.filter(r=>r.c.objOpen&&!inStack.has(r.i.id)&&r.c.step!=="bescheid");
-  const row=({i,c,d},t)=>`<button type="button" class="u-row" data-open="${esc(i.id)}"><span class="u-t"><b>${esc(title(i))}</b><span>${esc(i.patient)} · ${t}${d?`, seit ${dfmt(d).slice(0,6)}`:""}</span></span>${routeMini(c)}</button>`;
-  if(w.length||ob.length){any=true;const show=S.unterwegsAll?w:w.slice(0,U_MAX);
-    h+=`<div class="u-list">${show.map(r=>{const k=sides(r.c).filter(x=>x.state==="wait");return row(r,k.length===2?"wartet auf beide Bescheide":`wartet auf ${SN(k[0].k)}-Bescheid`)}).join("")}${ob.map(r=>row(r,"Widerspruch läuft")).join("")}</div>`;
-    if(w.length>U_MAX)h+=`<button type="button" class="h-more" data-act="unterwegsall">${S.unterwegsAll?"Weniger anzeigen":`Alle ${w.length} anzeigen`}</button>`}
-  const pl=plansLaeuftHtml();if(pl)any=true;
-  return h+(any?pl:`<p class="status" style="margin:0 2px">Nichts unterwegs.</p>`)+`</section>`}
+  const row=({i,c},t)=>`<button type="button" class="u-row" data-open="${esc(i.id)}"><span class="u-t"><b>${esc(title(i))}</b><span>${esc(i.patient)}${t}</span></span>${routeMini(c)}</button>`;
+  if(w.length||ob.length)h+=`<div class="u-list">${w.map(r=>row(r,r.d?` · seit ${dfmt(r.d).slice(0,6)}`:"")).join("")}${ob.map(r=>row(r," · Widerspruch")).join("")}</div>`;
+  const pl=S.plans.filter(p=>planMine(p)&&!p.done&&!planTodo(p)).length;
+  return {n:money.length+w.length+ob.length+pl,html:h+plansLaeuftHtml()}}
 /* ---- Zu tun: was ich selbst machen muss ---- */
 function zutunHtml(rows){
   let h="";
@@ -1405,7 +1413,7 @@ document.addEventListener("click",e=>{
     if(act==="stackgo"){S.stackTop=null;return openView(a.dataset.id,a.dataset.key)}
     if(act==="stackall"){S.stackShow=!S.stackShow;return render()}
     if(act==="stacktop"){S.stackTop=a.dataset.key;S.stackShow=false;render();window.scrollTo({top:0,behavior:"smooth"});return}
-    if(act==="unterwegsall"){S.unterwegsAll=!S.unterwegsAll;return render()}
+    if(act==="unterwegs"){S.unterwegsShow=!S.unterwegsShow;return render()}
     if(act==="ovopen")return overviewSheet(a.dataset.f||"in");
     if(act==="kontosave")return kontoSave();
     if(act==="csvpick"){$("#pickCsv").value="";return $("#pickCsv").click()}
@@ -1642,7 +1650,7 @@ function paySection(inv,c){
   const p=payData(inv,c),canQr=!!(p.iban&&p.name&&p.amount>0),sent=!!S.edit.giroSent;
   const row=(k,label,val)=>`<span class="k">${label}</span><span class="v">${esc(val)||"–"}</span>${val?`<button type="button" class="btn" data-act="copy" data-k="${k}">Kopieren</button>`:"<span></span>"}`;
   const chk=payChecks(inv,c);
-  return chk.map(t=>`<p class="chk">${esc(t)}</p>`).join("")+P(`${eur(p.amount)} an ${esc(p.name||"den Arzt")} überweisen.${canQr?" Der QR-Code geht an die Banking-App, dort nur noch bestätigen.":""}`)
+  return chk.map(([,t])=>`<p class="chk">${esc(t)}</p>`).join("")+P(`${eur(p.amount)} an ${esc(p.name||"den Arzt")} überweisen.${canQr?" Der QR-Code geht an die Banking-App, dort nur noch bestätigen.":""}`)
     +(p.iban?"":P(`<span style="color:var(--bad)">Die IBAN fehlt. Oben rechts im Menü über „Bearbeiten“ eintragen.</span>`))
     +`<div class="btnrow">${canQr?`<button type="button" class="btn ${sent?"":"primary"}" data-act="giroshare">QR-Code an Banking-App senden</button>`:""}
       <button type="button" class="btn ${sent||!canQr?"primary":""}" data-act="paid">Heute bezahlt</button></div>
