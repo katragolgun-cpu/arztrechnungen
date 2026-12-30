@@ -632,6 +632,29 @@ button.u-row,button.u-t{cursor:pointer}
 .fold-r[aria-expanded="true"] .chev{transform:rotate(-90deg)}
 .fold-c{padding:0 0 14px 12px}
 .u-t span.warn{color:var(--error);font-weight:600}
+/* ===== Quitt: Blättern, Sammelkarte, Behandlungsplan ===== */
+.pager{display:flex;align-items:center;justify-content:center;gap:14px;margin:-2px 0 2px;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.pager .iconbtn{width:48px;height:44px;background:none;color:var(--primary);border-radius:6px}.pager .iconbtn svg{width:24px;height:24px}
+.pager+.st-l.st-1{margin-top:0}
+.ticket.top{touch-action:pan-y}
+.in-r{animation:qr .18s ease-out}.in-l{animation:ql .18s ease-out}
+@keyframes qr{from{transform:translateX(36px);opacity:.3}}@keyframes ql{from{transform:translateX(-36px);opacity:.3}}
+@media (prefers-reduced-motion:reduce){.in-r,.in-l{animation:none}}
+.b-list{display:flex;flex-direction:column;margin:0 0 14px}
+.b-list>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--outline-variant)}
+.b-list>div:last-child{border-bottom:0}
+.b-list span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.b-list b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.b-list .sum{border-top:2px solid var(--ink);margin-top:-1px;font-weight:600;font-size:17px}.b-list .sum b{font-weight:700}
+.btnrow.two,.btnrow.three{display:grid;grid-template-columns:1fr 1fr;margin-top:10px}.btnrow.three{grid-template-columns:repeat(3,1fr);margin-top:0}
+.btnrow.two .btn,.btnrow.three .btn{padding:0 6px;min-height:48px;width:100%}
+.tk-ph{margin:0 0 8px;font-weight:600}
+.b-pick{flex-direction:row;align-items:center;gap:12px;min-height:46px}
+.b-pick>i{width:22px;height:22px;flex:none;border:2px solid var(--outline);border-radius:4px;position:relative}
+.b-pick[aria-pressed="true"]>i{background:var(--primary);border-color:var(--primary)}
+.b-pick[aria-pressed="true"]>i::after{content:"";position:absolute;left:6px;top:1px;width:5px;height:11px;border:solid #fffaf0;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.warnline{margin:0 0 8px;color:var(--warn);font-weight:600}
+.fold-r span.hot{color:var(--error);font-weight:700}
+.btn:disabled{opacity:.45}
 </style>
 </head>
 <body>
@@ -763,7 +786,9 @@ const ANTRAG_FROM="2026-11-25"; // ältere Einreichungen nicht nachträglich abf
 const antragOk=v=>/^\d{5,10}$/.test(String(v||""));
 function antragIds(inv,k){const s=inv[k]||{};const ids=new Set([s.antrag,...(s.antragPrev||[])].filter(Boolean).map(String));
   for(const {b} of itemsOf(inv.id,k))if(b.appId)ids.add(String(b.appId));return ids}
-function antragMissing(inv,k="bh"){const s=inv[k]||{};return !s.antrag&&!!s.submitted&&s.submitted>=ANTRAG_FROM&&side(inv,k).state==="wait"}
+// Seit Quitt: nur fragen, wenn eine zweite offene Rechnung derselben Person denselben Betrag hat. Sonst findet der Bescheid die Rechnung über Betrag, Datum, Arzt und Person.
+const antragNeeded=(inv,k)=>S.inv.some(x=>x.id!==inv.id&&x.patient===inv.patient&&r2(x.amount)===r2(inv.amount)&&x[k]?.submitted&&side(x,k).state!=="done");
+function antragMissing(inv,k="bh"){const s=inv[k]||{};return antragNeeded(inv,k)&&!s.antrag&&!!s.submitted&&s.submitted>=ANTRAG_FROM&&side(inv,k).state==="wait"}
 function antragGroups(rows){const g=new Map();
   for(const {i} of rows)if(antragMissing(i)){const d=i.bh.submitted;if(!g.has(d))g.set(d,[]);g.get(d).push(i)}
   return [...g.entries()].sort((a,b)=>b[0].localeCompare(a[0]))}
@@ -1007,10 +1032,14 @@ function stackItems(rows){
     if(t)out.push({key:"i:"+i.id,kind:t.t==="einreichen"?"submit":"clear",i,c,t,ord:1+taskOrder(t)/100,d:c.due||"9"});
     else if(c.step==="bezahlen")out.push({key:"i:"+i.id,kind:"pay",i,c,ord:4,d:c.due||"9"})}
   for(const [d,list] of antragGroups(rows))out.push({key:"a:"+d,kind:"antrag",date:d,list,ord:2,d});
-  for(const p of S.plans)if(planMine(p)&&planTodo(p))out.push({key:"p:"+p.id,kind:"plan",p,ord:3,d:p.date||"9"});
+  for(const p of S.plans)if(planMine(p)&&planStack(p))out.push({key:"p:"+p.id,kind:"plan",p,ph:planPhase(p),ord:3,d:p.date||"9"});
+  // Mehrere einzureichende Rechnungen werden eine Karte: in einem Rutsch einreichen
+  const sub=out.filter(x=>x.kind==="submit");
+  if(sub.length>1){for(const x of sub)out.splice(out.indexOf(x),1);out.push({key:"batch",kind:"batch",list:sub,ord:1,d:sub.map(x=>x.d).sort()[0]})}
   out.sort((a,b)=>a.ord-b.ord||a.d.localeCompare(b.d));
-  const k=out.findIndex(x=>x.key===S.stackTop);if(k>0)out.unshift(...out.splice(k,1));
   return out}
+const stackPos=st=>Math.max(0,st.findIndex(x=>x.key===S.stackTop));
+function stackStep(d){const st=stackItems(rowsFor());if(st.length<2)return;S.stackTop=st[(stackPos(st)+d+st.length)%st.length].key;S.stackDir=d;render();S.stackDir=0}
 // Fristen auf einen Blick: droht irgendwo eine Mahnung?
 function fristHtml(){
   const {due}=payable(),over=due.filter(x=>x.c.overdue).length,n=k=>`${k} Rechnung${k===1?"":"en"}`;
@@ -1020,6 +1049,8 @@ function fristHtml(){
 function payChecks(inv,c){const out=[];
   const d=findDuplicate(inv);
   if(d){const dc=calc(d);out.push(["Vielleicht doppelt",`Vorsicht, vielleicht doppelt: ${title(d)} vom ${dfmt(d.invoiceDate)} über ${eur(d.amount)} ${dc.unpaid?"ist auch noch offen":`ist schon bezahlt${d.payment?.date?` (${dfmt(d.payment.date)})`:""}`}. Erst vergleichen.`])}
+  const pl=inv.planId&&S.plans.find(x=>x.id===inv.planId);if(pl){const over=r2(planInvoices(pl).reduce((a,i)=>a+(+i.amount||0),0)-(+pl.amount||0));
+    if(over>0.004)out.push(["Höher als der Plan",`Die Rechnungen liegen ${eur(over)} über dem Behandlungsplan (${eur(pl.amount)}). Vor dem Bezahlen beim Arzt nach dem Grund fragen.`])}
   for(const x of sides(c)){if(!x.cutOpen)continue;
     if(x.reason==="gebuehr")out.push(["Vielleicht falsch abgerechnet",`${SN(x.k)} sagt, der Arzt hat ${eur(x.diff)} falsch abgerechnet. Erst klären, ob eine korrigierte Rechnung kommt.`]);
     if(x.reason==="doppelt")out.push(["Vielleicht schon bezahlt",`${SN(x.k)} hat diese Rechnung schon einmal abgerechnet. Erst prüfen, ob du sie schon bezahlt hast.`])}
@@ -1029,11 +1060,12 @@ const dueShort=c=>c.overdue?`überfällig seit ${dfmt(c.due).slice(0,6)}`:c.due?
 // Kurzer Stand für die Zeilen im aufgeklappten Stapel
 function stackSub(x){
   if(x.kind==="antrag")return `Beihilfe vom ${dfmt(x.date)} · ${x.list.length} Rechnung${x.list.length===1?"":"en"}`;
-  if(x.kind==="plan")return `${x.p.patient} · Behandlungsplan einreichen`;
+  if(x.kind==="batch")return [...new Set(x.list.map(y=>y.i.patient))].join(", ");
+  if(x.kind==="plan")return `${x.p.patient} · ${planStatus(x.p)}`;
   if(x.kind==="pay")return `${x.i.patient} · bezahlen${x.c.due?", "+dueShort(x.c):""}`;
   if(x.kind==="submit"){const w=sides(x.c).filter(z=>z.state==="todo").map(z=>SN(z.k));return `${x.i.patient} · einreichen${w.length===1?" bei "+w[0]:""}`}
   return `${x.i.patient} · ${x.t.k?SN(x.t.k)+": ":""}${TASK_SHORT[x.t.t]||"Klären"}`}
-const stackTitle=x=>x.kind==="antrag"?"Antragsnummer eintragen":x.kind==="plan"?planTitle(x.p):title(x.i);
+const stackTitle=x=>x.kind==="batch"?`${x.list.length} Rechnungen einreichen`:x.kind==="antrag"?"Antragsnummer eintragen":x.kind==="plan"?planTitle(x.p):title(x.i);
 /* Strecke: AXA oben, Beihilfe unten, Haltestellen Eingereicht – Bescheid – Geld da, Endstation Arzt.
    now: Haltestellen, an denen Olgun gerade dran ist, z. B. "pkv1" oder "arzt". */
 const RX=[34,118,186,252,318],RCOL={pkv:"#1f5c4a",bh:"#c98a1b"};
@@ -1070,7 +1102,8 @@ function routeMini(c){const E=[6,30,54,78];
   return `<svg class="rmini" viewBox="0 0 84 30" aria-hidden="true"><g fill="none" stroke-width="5" stroke-linecap="round">${sides(c).map((x,j)=>{if(x.state==="na")return "";const y=j?23:7,n=reached(x);return `<path stroke="#bfae8d" d="M6 ${y}H78"/>${n?`<path stroke="${RCOL[x.k]}" d="M6 ${y}H${E[n]}"/>`:""}`}).join("")}</g></svg>`}
 function ticketHtml(x){
   if(x.kind==="antrag")return `<div class="tk-top"><b class="tk-t">Antragsnummer eintragen</b><span class="tk-m">Beihilfe, eingereicht am ${dfmt(x.date)}</span></div><div class="tk-b"><p class="tk-p">${x.list.map(i=>`${esc(title(i))} (${esc(i.patient)})`).join(", ")}</p>${antragInput(x.date,"antragsave")}</div>`;
-  if(x.kind==="plan")return `<button type="button" class="tk-top" data-plan="${esc(x.p.id)}"><b class="tk-t">${esc(planTitle(x.p))}</b><span class="tk-m">${esc(x.p.patient)} · Behandlungsplan</span></button><div class="tk-b"><p class="tk-p">Einreichen bei ${["pkv","bh"].filter(k=>planSide(x.p,k).state==="todo").map(SN).join(" und ")}</p><button type="button" class="btn primary tk-go" data-plan="${esc(x.p.id)}">Plan öffnen</button></div>`;
+  if(x.kind==="batch")return `<div class="tk-top"><b class="tk-t">${x.list.length} Rechnungen einreichen</b><span class="tk-m">${esc(stackSub(x))}</span></div><div class="tk-b"><div class="b-list">${x.list.map(y=>`<div><span>${esc(title(y.i))}</span><b>${eur(y.c.amount)}</b></div>`).join("")}</div><button type="button" class="btn primary tk-go" data-act="batch">Einreichen</button></div>`;
+  if(x.kind==="plan"){const p=x.p;return `<button type="button" class="tk-top" data-plan="${esc(p.id)}"><span class="tk-r"><b class="tk-t">${esc(p.doctor||"Behandlungsplan")}</b><b class="tk-t tk-a">${eur(p.amount)}</b></span><span class="tk-m">${esc(p.patient)} · Behandlungsplan</span></button><div class="tk-b">${x.ph==="decide"?planShareHtml(p)+planDecideHtml(p):`<button type="button" class="btn primary tk-go" data-plan="${esc(p.id)}">${x.ph==="ask"?"Zusage fehlt, nachfragen":"Plan einreichen"}</button>`}</div>`}
   const {i,c}=x,key=x.t?taskKey(x.t):"pay",urgent=c.unpaid&&(c.overdue||c.dueSoon);let note="",lab;
   if(x.kind==="pay"){lab="Bezahlen";note=payChecks(i,c)[0]?.[0]||(x.short>0.004?"Unterkonto reicht nicht":"")}
   else if(x.kind==="submit"){const w=sides(c).filter(z=>z.state==="todo").map(z=>SN(z.k));lab=w.length===2?"Einreichen":`Bei ${w[0]} einreichen`;if(c.bh.state==="todo"&&eheNeeded(i))note="Mit Formular Ehepartner/in"}
@@ -1079,14 +1112,15 @@ function ticketHtml(x){
     <div class="tk-b">${routeSvg(c,routeNow(x),{apo:isApo(i),plain:true})}${note?`<p class="tk-w">${esc(note)}</p>`:""}<button type="button" class="btn primary tk-go" data-act="stackgo" data-id="${esc(i.id)}" data-key="${esc(key)}">${esc(lab)}</button></div>`}
 // Startseite: beantwortet nur „Droht eine Mahnung?“ und „Muss ich etwas tun?“. Der Rest ist zugeklappt.
 function homeHtml(rows){
-  const st=stackItems(rows),n=st.length-1,u=unterwegsHtml(rows,new Set(st.filter(x=>x.i).map(x=>x.i.id)));
+  const st=stackItems(rows),pos=stackPos(st),n=st.length-1,u=unterwegsHtml(rows,new Set(st.flatMap(x=>x.i?[x.i.id]:x.kind==="batch"?x.list.map(y=>y.i.id):[])));
   let h=fristHtml()+`<section class="h-sec stack">`;
   if(!st.length)h+=`<div class="ticket"><div class="tk-top tk-free"><b class="tk-t">Nichts zu tun</b></div></div>`;
-  else h+=`${n>1?`<div class="st-l st-2"></div>`:""}${n>0?`<div class="st-l st-1"></div>`:""}<div class="ticket">${ticketHtml(st[0])}</div>`;
-  const fold=(act,label,cnt,open,inner)=>`<button type="button" class="fold-r" data-act="${act}" aria-expanded="${!!open}"><b>${label}</b><span>${cnt}</span>${CHEV}</button>${open?`<div class="fold-c">${inner}</div>`:""}`;
+  else{if(n>0)h+=`<div class="pager"><button type="button" class="iconbtn" data-act="stackprev" aria-label="Vorherige Karte">${ICO('<path d="M15 6l-6 6 6 6"/>')}</button><span aria-live="polite">${pos+1} von ${n+1}</span><button type="button" class="iconbtn" data-act="stacknext" aria-label="Nächste Karte">${ICO('<path d="M9 6l6 6-6 6"/>')}</button></div>`;
+    h+=`${n>1?`<div class="st-l st-2"></div>`:""}${n>0?`<div class="st-l st-1"></div>`:""}<div class="ticket top${S.stackDir?S.stackDir>0?" in-r":" in-l":""}">${ticketHtml(st[pos])}</div>`}
+  const fold=(act,label,cnt,open,inner,hot)=>`<button type="button" class="fold-r" data-act="${act}" aria-expanded="${!!open}"><b>${label}</b><span class="${hot?"hot":""}">${cnt}</span>${CHEV}</button>${open?`<div class="fold-c">${inner}</div>`:""}`;
   h+=`</section><section class="folds">`;
-  if(n>0)h+=fold("stackall","Danach im Stapel",n,S.stackShow,`<div class="u-list">${st.slice(1).map(x=>`<button type="button" class="u-row" data-act="stacktop" data-key="${esc(x.key)}"><span class="u-t"><b>${esc(stackTitle(x))}</b><span>${esc(stackSub(x))}</span></span>${x.c?`<span class="u-a">${eur(x.kind==="pay"?x.c.open:x.c.amount)}</span>`:""}</button>`).join("")}</div>${st.filter(x=>x.c?.step==="einreichen").length>1?`<button type="button" class="h-more" data-act="selstart">Mehrere als eingereicht markieren</button>`:""}`);
-  if(u.n)h+=fold("unterwegs","Unterwegs",u.n,S.unterwegsShow,u.html);
+  if(n>0)h+=fold("stackall","Ganzer Stapel",n+1,S.stackShow,`<div class="u-list">${st.map(x=>`<button type="button" class="u-row" data-act="stacktop" data-key="${esc(x.key)}"><span class="u-t"><b>${esc(stackTitle(x))}</b><span>${esc(stackSub(x))}</span></span>${x.c?`<span class="u-a">${eur(x.kind==="pay"?x.c.open:x.c.amount)}</span>`:""}</button>`).join("")}</div>`);
+  if(u.n)h+=fold("unterwegs","Unterwegs",u.n,S.unterwegsShow,u.html,u.old);
   return h+`</section>`}
 /* ---- Unterwegs: wartet auf AXA oder Beihilfe ---- */
 function unterwegsHtml(rows,inStack){
@@ -1099,8 +1133,8 @@ function unterwegsHtml(rows,inStack){
   const ob=rows.filter(r=>r.c.objOpen&&!inStack.has(r.i.id)&&r.c.step!=="bescheid");
   const row=({i,c},t)=>`<button type="button" class="u-row" data-open="${esc(i.id)}"><span class="u-t"><b>${esc(title(i))}</b><span>${esc(i.patient)}${t}</span></span>${routeMini(c)}</button>`;
   if(w.length||ob.length)h+=`<div class="u-list">${w.map(r=>row(r,r.d?` · seit ${dfmt(r.d).slice(0,6)}`:"")).join("")}${ob.map(r=>row(r," · Widerspruch")).join("")}</div>`;
-  const pl=S.plans.filter(p=>planMine(p)&&!p.done&&!planTodo(p)).length;
-  return {n:money.length+w.length+ob.length+pl,html:h+plansLaeuftHtml()}}
+  const pl=S.plans.filter(p=>planMine(p)&&!p.done&&!planStack(p)).length;
+  return {n:money.length+w.length+ob.length+pl,old:oldG.size>0,html:h+plansLaeuftHtml()}}
 /* ---- Zu tun: was ich selbst machen muss ---- */
 function zutunHtml(rows){
   let h="";
@@ -1254,7 +1288,7 @@ function archivHtml(rows){
   const done=rows.filter(r=>r.c.archived).map(r=>({...r,d:quittDate(r.i,r.c)})).sort((a,b)=>b.d.localeCompare(a.d));
   h+=yearGroups(done,"yr:","Rechnung","Rechnungen",({i,c,d})=>`<button type="button" class="stub" data-open="${esc(i.id)}"><span class="sb-l"><b>${esc(title(i))}</b><span>${esc(i.patient)} · quitt am ${dfmt(d).slice(0,6)}</span></span><span class="sb-r">${eur(c.amount)}<i aria-hidden="true"></i></span></button>`)||`<div class="empty">Noch nichts erledigt.</div>`;
   const fin=S.plans.filter(p=>planMine(p)&&p.done).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
-  if(fin.length)h+=grp("plaene-fertig","Abgeschlossene Behandlungspläne",`${fin.length}`,"",`<div class="h-box">${fin.map(planRow).join("")}</div>`,false);
+  if(fin.length)h+=grp("plaene-fertig","Abgeschlossene Behandlungspläne",`${fin.length}`,"",`<div class="u-list">${fin.map(planRow).join("")}</div>`,false);
   return h;
 }
 /* ---- Karte einer Rechnung ---- */
@@ -1410,7 +1444,11 @@ document.addEventListener("click",e=>{
     if(act==="proofstart")return startProof(a.dataset.k);
     if(act==="bmoney")return moneyIn(a.dataset.bid);
     if(act==="settings")return openSettings();
-    if(act==="stackgo"){S.stackTop=null;return openView(a.dataset.id,a.dataset.key)}
+    if(act==="stackprev")return stackStep(-1);
+    if(act==="stacknext")return stackStep(1);
+    if(act==="batch")return openBatch();
+    if(act==="plandec")return planDecide(a.dataset.id,a.dataset.v);
+    if(act==="stackgo"){return openView(a.dataset.id,a.dataset.key)}
     if(act==="stackall"){S.stackShow=!S.stackShow;return render()}
     if(act==="stacktop"){S.stackTop=a.dataset.key;S.stackShow=false;render();window.scrollTo({top:0,behavior:"smooth"});return}
     if(act==="unterwegs"){S.unterwegsShow=!S.unterwegsShow;return render()}
@@ -1449,6 +1487,10 @@ $("#addMenu").addEventListener("click",e=>{const b=e.target.closest("[data-add]"
   startProof(k)});
 $("#btnSettings").addEventListener("click",()=>openSettings());
 function closeSearch(){S.searchOpen=false;S.q="";$("#q").value="";$("#qClear").hidden=true;$("#searchRow").hidden=true;$("#btnSearch").setAttribute("aria-pressed","false")}
+// Karte zur Seite wischen: nächste oder vorherige
+let swX=null,swY=0;
+$("#list").addEventListener("touchstart",e=>{const t=e.target.closest(".ticket.top")&&e.touches.length===1?e.touches[0]:null;swX=t?t.clientX:null;swY=t?t.clientY:0},{passive:true});
+$("#list").addEventListener("touchend",e=>{if(swX==null)return;const t=e.changedTouches[0],dx=t.clientX-swX,dy=t.clientY-swY;swX=null;if(Math.abs(dx)>50&&Math.abs(dx)>2*Math.abs(dy)){if(e.cancelable)e.preventDefault();stackStep(dx<0?1:-1)}});
 $("#btnSearch").addEventListener("click",()=>{if(S.searchOpen)closeSearch();else{S.searchOpen=true;S.select=null;$("#searchRow").hidden=false;$("#btnSearch").setAttribute("aria-pressed","true");$("#q").focus()}render()});
 (()=>{const q=$("#q"),c=$("#qClear");let t;
   q.addEventListener("input",()=>{c.hidden=!q.value;clearTimeout(t);t=setTimeout(()=>{S.q=q.value;render()},150)});
@@ -1520,8 +1562,9 @@ function fname(inv,blob){return `${inv.invoiceDate||today()}_${inv.patient}_${ti
 async function moneyIn(bid){
   const b=S.besch.find(x=>x.id===bid);if(!b)return;
   const nb=structuredClone(b);nb.moneyIn=today();nb.moneyInAt=nowIso();await saveBescheid(nb);
-  const pay=b.items.map(it=>S.inv.find(x=>x.id===it.invId)).filter(i=>i&&calc(i).step==="bezahlen").length,n=b.items.length;
-  toast(`${SN(b.k)}: Geld da${n>1?` (gilt für alle ${n} Rechnungen dieses Bescheids)`:""}.`+(pay?` ${pay} Rechnung${pay===1?"":"en"} jetzt im Stapel zum Bezahlen.`:""));
+  const next=b.items.map(it=>S.inv.find(x=>x.id===it.invId)).filter(i=>i&&calc(i).step==="bezahlen").sort((a,z)=>(calc(a).due||"9").localeCompare(calc(z).due||"9"))[0];
+  if(next&&!S.edit){S.area="zutun";S.stackTop="i:"+next.id;S.unterwegsShow=S.stackShow=false;render();window.scrollTo({top:0,behavior:"smooth"})}
+  toast(next?`Geld ist da. Jetzt ${title(next)} bezahlen.`:"Geld ist da");
 }
 
 /* ================= Ansicht einer Rechnung ================= */
@@ -1642,6 +1685,35 @@ function submitHtml(inv,c){
   const ehe=c.bh.state==="todo"&&eheNeeded(inv)?`<div class="task" style="margin:0 0 8px"><div class="t">Formular Ehepartner/in für ${y}</div><p class="status" style="margin:2px 0 6px">Die Beihilfe braucht einmal pro Jahr mit dem ersten Antrag für ${esc(inv.patient)} das Formular „Ehepartner/in / Lebenspartner/in“ mit den Einkünften aus ${y-2}. Ohne Formular lehnt sie die Rechnungen ab. Formular und Steuerbescheid ${y-2} mit diesem Antrag mitschicken.</p><div class="btnrow"><a class="btn" href="${EHE_FORM}" target="_blank" rel="noopener">Formular beim BVA</a><button type="button" class="btn primary" data-act="eheyear">Formular für ${y} ist eingereicht</button></div></div>`:"";
   return `${!PROD?`<p class="status" style="margin:0 0 8px;color:var(--warn)"><b>Testversion:</b> nur abhaken, nicht wirklich einreichen.</p>`:""}${ehe}${rows}${note?`<p class="status" style="margin:6px 0 0">${note}</p>`:""}`;
 }
+/* ---- In einem Rutsch einreichen (Quitt): erst Beihilfe, dann AXA, je ein Tipp für alle ---- */
+function openBatch(){const x=stackItems(rowsFor()).find(x=>x.kind==="batch");if(!x)return;
+  S.edit={mode:"batch",urls:[],ids:x.list.map(y=>y.i.id),off:new Set(),files:{},sent:new Set()};drawBatch();
+  const E=S.edit;(async()=>{for(const id of E.ids){const inv=S.inv.find(z=>z.id===id);if(!inv||calc(inv).bh.state!=="todo")continue;
+    let f=null;try{f=await fileBlob(inv.doc)}catch{}if(S.edit!==E)return;
+    E.files[id]=f?new File([f.blob],f.name||fname(inv,f.blob),{type:f.blob.type||"application/pdf"}):false;drawBatch()}})()}
+function drawBatch(){const E=S.edit,L=E.ids.map(id=>S.inv.find(z=>z.id===id)).filter(Boolean);
+  const todo=k=>L.filter(i=>calc(i)[k].state==="todo"),nB=todo("bh"),nA=todo("pkv"),k=nB.length?"bh":nA.length?"pkv":null;
+  if(!k){closeSheet();render();toast("Alles eingereicht");return}
+  const list=k==="bh"?nB:nA,on=list.filter(i=>!E.off.has(i.id)),n=k==="bh"?"der Beihilfe":"AXA",ehe=k==="bh"?[...new Set(on.filter(eheNeeded).map(i=>i.patient))]:[];
+  sheet(`Bei ${n} einreichen`,`${PROD?"":`<p class="status warnline">Test: Senden ist gesperrt, abhaken geht.</p>`}
+    <div class="u-list">${list.map(i=>`<div class="u-row"><button type="button" class="u-t b-pick" data-act="bpick" data-id="${esc(i.id)}" aria-pressed="${!E.off.has(i.id)}"><i aria-hidden="true"></i><span class="u-t"><b>${esc(title(i))}</b><span>${esc(i.patient)} · ${eur(i.amount)}</span></span></button>${k==="bh"?`<button type="button" class="btn${E.sent.has(i.id)?"":" primary"}" data-act="bsend" data-id="${esc(i.id)}"${E.files[i.id]?"":" disabled"}>${E.files[i.id]===false?"Kein Beleg":E.sent.has(i.id)?"Gesendet":"Senden"}</button>`:""}</div>`).join("")}</div>
+    ${ehe.length?`<p class="chk" style="margin-top:12px">Formular Ehepartner/in für ${esc(ehe.join(", "))} mitschicken. <a href="${EHE_FORM}" target="_blank" rel="noopener">Formular</a></p><button type="button" class="btn" data-act="behe">Formular liegt bei</button>`:""}
+    ${k==="pkv"?`<div class="btnrow" style="margin-top:14px"><a class="btn" href="${AXA_APP}">AXA-App öffnen</a></div>`:""}
+    <button type="button" class="btn primary tk-go" style="margin-top:16px" data-act="bdone" data-k="${k}"${on.length?"":" disabled"}>${on.length===1?"Ist":`Alle ${on.length} sind`} bei ${n} eingereicht</button>`,
+    `<button type="button" class="btn" data-act="bclose">Schließen</button>`);
+  $("#scrim").addEventListener("click",batchClick)}
+async function batchClick(e){const b=e.target.closest("[data-act]");if(!b||S.edit?.mode!=="batch")return;const E=S.edit,id=b.dataset.id;
+  switch(b.dataset.act){
+    case "bclose":closeSheet();return render();
+    case "behe":S.settings.eheYear=today().slice(0,4);await saveSettings();return drawBatch();
+    case "bpick":E.off.has(id)?E.off.delete(id):E.off.add(id);return drawBatch();
+    case "bsend":{const f=E.files[id];if(!f)return;if(!PROD){E.sent.add(id);drawBatch();return toast("Im Test wird nichts gesendet")}
+      if(!navigator.canShare?.({files:[f]}))return toast("Teilen wird hier nicht unterstützt");try{await navigator.share({files:[f],title:f.name});E.sent.add(id);drawBatch()}catch{}return}
+    case "bdone":{b.disabled=true;const k=b.dataset.k;
+      for(const x of E.ids){if(E.off.has(x))continue;const c=structuredClone(S.inv.find(z=>z.id===x));if(!c||side(c,k).state!=="todo")continue;c[k].submitted=today();await saveInvoice(c,true)}
+      reindex();scheduleSync();const rest=E.ids.some(x=>{const i=S.inv.find(z=>z.id===x);return i&&!E.off.has(x)&&["bh","pkv"].some(q=>calc(i)[q].state==="todo")});
+      if(!rest){closeSheet();render();return toast("Alles eingereicht")}
+      E.ids=E.ids.filter(x=>!E.off.has(x));return drawBatch()}}}
 /* ---- Bezahlen: Daten und GiroCode ---- */
 function payData(inv,c){
   const purpose=(inv.invoiceNo?`Rechnung ${inv.invoiceNo}`:`Rechnung vom ${dfmt(inv.invoiceDate)}`)+` ${inv.patient||""}`.trimEnd()+(+inv.fee>0?" inkl. Mahngebuehr":"");
@@ -1839,7 +1911,7 @@ async function viewClick(e){
     case "antraginv":{const n=await saveAntrag(b.dataset.d,[b.dataset.d]);if(n){render();again()}return}
     case "subsave":{const f=S.edit.subFile;if(!f)return;const u=URL.createObjectURL(f);const a=document.createElement("a");a.href=u;a.download=/\.pdf$/i.test(f.name)?f.name:f.name+".pdf";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);
       S.edit.subSaved=true;toast("PDF gespeichert. Jetzt die AXA-App öffnen.");return again()}
-    case "subshare":{const f=S.edit.subFile;if(!f)return;if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:f.name})}catch{}}else toast("Teilen wird hier nicht unterstützt");return}
+    case "subshare":{const f=S.edit.subFile;if(!f)return;if(!PROD)return toast("Im Test wird nichts gesendet");if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:f.name})}catch{}}else toast("Teilen wird hier nicht unterstützt");return}
     case "proofcap":{if(!googleReady())return;const id=inv.id;closeSheet();const r=await scanDocument(`Bescheid ${SN(k)} scannen`);if(r)openProof(r,{k,id});else openView(id);return}
     case "bmoney":await moneyIn(b.dataset.bid);return again();
     case "ask":S.edit.ask=k;again();$(".nextstep")?.scrollIntoView({block:"center"});return;
@@ -1916,6 +1988,28 @@ function planSide(p,k){const s=p[k]||{};
   const state=s.skip?"na":s.ok!=null&&s.ok!==""?"ok":s.submitted?"wait":"todo";
   return {k,s,state}}
 function planInvoices(p){return S.inv.filter(i=>i.planId===p.id).sort((a,b)=>(a.invoiceDate||"").localeCompare(b.invoiceDate||""))}
+/* Ablauf (Olgun, 30.12.2026): einreichen -> warten auf Zusage, Teilzusage oder Absage von AXA und Beihilfe -> selbst entscheiden -> Rechnung vergleichen */
+const PLAN_ANS={voll:"Zusage",teil:"Teilzusage",ab:"Absage"};
+const planAns=s=>s.ans||(s.ok!=null&&s.ok!==""?"voll":null);
+const planFull=(p,k)=>r2((+p.amount||0)*(rateFor(p.patient)[k]||0));
+function planPhase(p){if(p.done)return "done";const L=["pkv","bh"].map(k=>planSide(p,k));
+  if(L.some(x=>x.state==="todo"))return "todo";
+  if(p.decision?.v==="ja")return "go";
+  if(L.some(x=>x.state==="wait")){const old=L.some(x=>x.state==="wait"&&days(x.s.asked||x.s.submitted,today())>ASK_DAYS);return old?"ask":"wait"}
+  if(p.decision?.v==="nach")return days(p.decision.date,today())>ASK_DAYS?"decide":"chase";
+  return "decide"}
+const planStack=p=>["todo","ask","decide"].includes(planPhase(p));
+function planStatus(p){const w=["pkv","bh"].filter(k=>planSide(p,k).state==="wait").map(SN).join(" und ");
+  return {todo:"einreichen",wait:`wartet auf ${w}`,ask:`${w} antwortet nicht`,decide:"entscheiden",chase:`nachgehakt am ${dfmt(p.decision?.date).slice(0,6)}`,go:"wartet auf die Rechnung",done:p.decision?.v==="nein"?"nicht gemacht":"abgeschlossen"}[planPhase(p)]}
+function planShareHtml(p){const v=k=>planSide(p,k).state==="na"?0:+p[k]?.ok||0,rest=r2(Math.max(0,(+p.amount||0)-v("pkv")-v("bh")));
+  const row=k=>{const x=planSide(p,k);return `<div><span>${SN(k)}${x.state==="na"?"":` · ${PLAN_ANS[planAns(x.s)]||"offen"}`}</span><b>${eur(v(k))}</b></div>`};
+  return `<div class="b-list">${row("pkv")}${row("bh")}<div class="sum"><span>Bleibt an dir</span><b>${eur(rest)}</b></div></div>`}
+const planDecideHtml=p=>{const b=(v,l,c)=>`<button type="button" class="btn ${c}" data-act="plandec" data-id="${esc(p.id)}" data-v="${v}">${l}</button>`;
+  return `${b("ja","Machen lassen","primary tk-go")}<div class="btnrow two">${b("nach","Erst nachhaken","")}${b("nein","Nicht machen","")}</div>`};
+async function planDecide(id,v){const p=structuredClone(S.plans.find(x=>x.id===id));if(!p)return;
+  p.decision={v,date:today()};planLog(p,{ja:"Entscheidung: machen lassen",nein:"Entscheidung: nicht machen",nach:"Entscheidung: erst nachhaken"}[v]);
+  if(v==="nein")p.done=today();await savePlan(p);toast({ja:"Der Plan wartet jetzt auf die Rechnung",nein:"Der Plan liegt im Archiv",nach:"Der Plan liegt unter „Unterwegs“"}[v]);
+  if(S.edit?.mode==="plan")drawPlan()}
 function planTodo(p){return !p.done&&["pkv","bh"].some(k=>planSide(p,k).state==="todo")}
 function planMine(p){return S.person==="alle"||p.patient===S.person}
 const planTitle=p=>`HKP${p.hkpNr?" "+p.hkpNr:""} · ${p.doctor||"Ohne Praxis"}`;
@@ -1926,7 +2020,7 @@ function sameDoctor(a,b){const A=nameKey(a),B=new Set(nameKey(b));return A.some(
 // Neue Rechnung: genau ein offener Plan derselben Person und Praxis -> automatisch verknüpfen
 function autoPlan(inv){
   if(inv.planId!==undefined)return;
-  const l=S.plans.filter(p=>!p.done&&p.patient===inv.patient&&(sameDoctor(p.doctor,inv.doctor)||sameDoctor(p.doctor,inv.billing)));
+  const l=S.plans.filter(p=>!p.done&&p.decision?.v==="ja"&&p.patient===inv.patient&&(sameDoctor(p.doctor,inv.doctor)||sameDoctor(p.doctor,inv.billing)));
   if(l.length===1){inv.planId=l[0].id;inv.planAuto=true}
 }
 // Ablage in Drive: wie Rechnungen – solange AXA offen ist im Ordner zum Einreichen
@@ -2044,11 +2138,11 @@ function planSideHtml(p,k){
   let h=`<div class="sec"><h3>${n}</h3>`;
   if(x.state==="na")h+=`<p class="status" style="margin:0 0 8px">Nicht eingereicht (nicht nötig).</p><div class="btnrow"><button type="button" class="btn link" data-act="plundo" data-k="${k}">Doch einreichen</button></div>`;
   else if(x.state==="todo")h+=`<p class="status" style="margin:0 0 8px">Noch nicht eingereicht.</p><div class="btnrow"><button type="button" class="btn primary" data-act="plsub" data-k="${k}">Heute eingereicht</button><button type="button" class="btn" data-act="plskip" data-k="${k}">Nicht nötig</button></div>`;
-  else{
-    h+=`<p class="status" style="margin:0 0 8px">Eingereicht am ${dfmt(s.submitted)}${x.state==="ok"?` · Zusage ${eur(s.ok)}${s.okDate?" vom "+dfmt(s.okDate):""}`:` · wartet auf Zusage`}</p>`;
-    if(x.state==="wait"||S.edit.okEdit===k)h+=`<div class="grid2">${field("Zusage (€)","pl_ok_"+k,s.ok??"","number")}${field("Zusage vom","pl_okd_"+k,s.okDate||today(),"date")}</div>
-      <div class="btnrow"><button type="button" class="btn primary" data-act="plok" data-k="${k}">Zusage speichern</button><button type="button" class="btn link" data-act="plundo" data-k="${k}">Doch nicht eingereicht</button></div>`;
-    else h+=`<div class="btnrow"><button type="button" class="btn link" data-act="plokedit" data-k="${k}">Zusage ändern</button></div>`}
+  else if(x.state==="ok"&&S.edit.okEdit!==k)h+=`<div class="b-list"><div><span>${PLAN_ANS[planAns(s)]}${s.okDate?" vom "+dfmt(s.okDate):""}</span><b>${eur(+s.ok||0)}</b></div></div><div class="btnrow"><button type="button" class="btn link" data-act="plokedit" data-k="${k}">Ändern</button></div>`;
+  else{h+=`<p class="status" style="margin:0 0 10px">Eingereicht am ${dfmt(s.submitted)}. Was kam zurück?</p>`;
+    h+=S.edit.teil===k?`${field("Zugesagter Betrag (€)","pl_ok_"+k,planAns(s)==="teil"?s.ok:"","number")}<div class="btnrow"><button type="button" class="btn primary" data-act="plteilok" data-k="${k}">Speichern</button><button type="button" class="btn" data-act="plteilno">Abbrechen</button></div>`
+      :`<div class="btnrow three"><button type="button" class="btn" data-act="plans" data-k="${k}" data-v="voll">Zusage</button><button type="button" class="btn" data-act="plteil" data-k="${k}">Teilzusage</button><button type="button" class="btn" data-act="plans" data-k="${k}" data-v="ab">Absage</button></div>
+      <div class="btnrow">${planPhase(p)==="ask"&&x.state==="wait"?`<button type="button" class="btn link" data-act="plasked" data-k="${k}">Habe nachgefragt</button>`:""}<button type="button" class="btn link" data-act="plundo" data-k="${k}">Doch nicht eingereicht</button></div>`}
   return h+`</div>`;
 }
 function planCompareHtml(p){
@@ -2060,20 +2154,20 @@ function planCompareHtml(p){
   h+=`<div class="calc"><span>Abgerechnet</span><span class="num">${eur(sum)} von ${eur(plan)}</span></div>`;
   if(over>0.004)h+=`<div class="checkline" style="margin-top:8px">Die Rechnungen liegen ${eur(over)} über dem Plan.</div>`;
   for(const k of ["pkv","bh"]){const s=p[k]||{};if(s.ok==null||s.ok==="")continue;
+    if(planAns(s)==="ab")continue;
     const got=r2(L.reduce((a,i)=>a+side(i,k).received,0)),exp=r2(L.reduce((a,i)=>a+side(i,k).expected,0));
     h+=`<div class="calc"><span>${SN(k)}: Zusage ${eur(s.ok)}</span><span class="num">erwartet ${eur(exp)} · erstattet ${eur(got)}</span></div>`;
     if(exp-(+s.ok)>0.004)h+=`<div class="checkline" style="margin-top:8px">${SN(k)}: erwartete Erstattung liegt ${eur(exp-(+s.ok))} über der Zusage.</div>`}
   return h+`</div>`;
 }
+const cap1=t=>t.charAt(0).toUpperCase()+t.slice(1);
 function drawPlan(){
   const p=S.plans.find(x=>x.id===S.edit.id);if(!p)return closeSheet();
   const hasDoc=!!(p.doc?.fileId||p.doc?.driveId||p.doc?.url);
-  sheet(planTitle(p),`
+  sheet("Behandlungsplan",`
     <div id="edStatus" class="status" style="margin-top:10px"></div>
-    <div class="sec hero"><div class="big">${eur(p.amount)}</div>
-      <div class="meta"><span class="pchip">${avatarFor(p.patient)}${esc(p.patient)}</span>Behandlungsplan vom ${dfmt(p.date)}${p.hkpNr?" · Nr. "+esc(p.hkpNr):""}</div>
-      <div class="via">${esc(p.doctor)}${p.done?" · abgeschlossen am "+dfmt(p.done):""}</div>
-      ${p.note?`<p class="status" style="margin:6px 0 0">${esc(p.note)}</p>`:""}</div>
+    <div class="ticket vt"><div class="tk-top"><span class="tk-r"><b class="tk-t">${esc(p.doctor)}</b><b class="tk-t tk-a">${eur(p.amount)}</b></span><span class="tk-m">${esc(p.patient)} · Plan vom ${dfmt(p.date)}${p.hkpNr?" · HKP "+esc(p.hkpNr):""}</span>${p.note?`<span class="tk-m">${esc(p.note)}</span>`:""}</div>
+      <div class="tk-b">${(ph=>ph==="decide"||ph==="chase"?planShareHtml(p)+planDecideHtml(p):`<p class="tk-ph">${esc(cap1(planStatus(p)))}</p>${ph==="go"||ph==="done"&&p.decision?planShareHtml(p):""}`)(planPhase(p))}</div></div>
     ${planSideHtml(p,"pkv")}${planSideHtml(p,"bh")}
     ${planCompareHtml(p)}
     <div class="sec"><div class="btnrow">${hasDoc?`<button type="button" class="btn" data-act="pldoc">Plan öffnen</button>`:""}<button type="button" class="btn" data-act="pledit">Bearbeiten</button>
@@ -2093,24 +2187,27 @@ async function planClick(e){
     case "plinv":closeSheet();return openView(b.dataset.id);
     case "plsub":p[k].submitted=today();delete p[k].skip;return done(`${SN(k)} eingereicht`);
     case "plskip":p[k]={skip:true};return done(`${SN(k)}: nicht nötig`);
-    case "plundo":p[k]={};return done(`${SN(k)} zurückgesetzt`);
+    case "plundo":p[k]={};delete p.decision;return done(`${SN(k)} zurückgesetzt`);
     case "plokedit":S.edit.okEdit=k;return drawPlan();
-    case "plok":{const v=numIn($("#pl_ok_"+k)?.value);if(v===""){setStatus("Bitte den Betrag der Zusage eintragen.",true);return}
-      p[k].ok=v;p[k].okDate=$("#pl_okd_"+k)?.value||today();return done(`${SN(k)}: Zusage ${eur(v)}`)}
+    case "plans":{const v=b.dataset.v;p[k].ans=v;p[k].ok=v==="ab"?0:planFull(p,k);p[k].okDate=today();delete p.decision;return done(`${SN(k)}: ${PLAN_ANS[v]}`)}
+    case "plteil":S.edit.teil=k;return drawPlan();
+    case "plteilno":S.edit.teil=null;S.edit.okEdit=null;return drawPlan();
+    case "plteilok":{const v=numIn($("#pl_ok_"+k)?.value);if(v===""){setStatus("Bitte den zugesagten Betrag eintragen.",true);return}
+      p[k].ans="teil";p[k].ok=v;p[k].okDate=today();delete p.decision;S.edit.teil=null;return done(`${SN(k)}: Teilzusage ${eur(v)}`)}
+    case "plasked":p[k].asked=today();return done(`Bei ${SN(k)} nachgefragt`);
+    case "plandec":return planDecide(p.id,b.dataset.v);
     case "pldone":p.done=today();return done("Abgeschlossen");
-    case "plreopen":p.done=null;return done("Wieder geöffnet");
+    case "plreopen":p.done=null;delete p.decision;return done("Wieder geöffnet");
   }
 }
 
 /* ---- Listen: Start (einreichen) und Läuft (offene Pläne) ---- */
 function planRow(p){
-  const st=["pkv","bh"].map(k=>{const x=planSide(p,k);return x.state==="na"?"":`${SN(k)} ${x.state==="todo"?"einreichen":x.state==="wait"?"wartet auf Zusage":"Zusage "+eur(x.s.ok)}`}).filter(Boolean).join(" · ");
-  const n=planInvoices(p).length;
-  return `<button type="button" class="h-task h-row" data-plan="${esc(p.id)}">${ini(p.patient)}<span class="t"><b>${esc(planTitle(p))}</b><span>${esc(p.patient)} · ${eur(p.amount)}${st?" · "+esc(st):""}${n?` · ${n} Rechnung${n===1?"":"en"}`:""}</span></span>${CHEV}</button>`;
+  return `<button type="button" class="u-row" data-plan="${esc(p.id)}"><span class="u-t"><b>${esc(p.doctor||"Behandlungsplan")}</b><span>${esc(p.patient)} · Plan · ${esc(planStatus(p))}</span></span><span class="u-a">${eur(p.amount)}</span></button>`;
 }
 function plansLaeuftHtml(){
-  const open=S.plans.filter(p=>planMine(p)&&!p.done&&!planTodo(p)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
-  return open.length?sectionHead("Behandlungspläne",open.length)+`<div class="h-box">${open.map(planRow).join("")}</div>`:"";
+  const open=S.plans.filter(p=>planMine(p)&&!p.done&&!planStack(p)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  return open.length?`<div class="u-list">${open.map(planRow).join("")}</div>`:"";
 }
 
 /* ================= Dateien von außen: Teilen-Menü und „Öffnen mit“ ================= */
@@ -2730,7 +2827,10 @@ function proofClear(e){
 }
 async function autoApply(e){
   e.busy=true;e.msg="Passt eindeutig – wird übernommen …";drawProof();
-  try{const res=await applyProofCore(e);S.lastProof=res;render();scheduleSync();proofResult(res)}
+  try{const res=await applyProofCore(e);S.lastProof=res;scheduleSync();
+    const odd=res.sel.some(r=>{const i=S.inv.find(x=>x.id===r.id);return i&&(side(i,res.b.k).diff>0.004||calc(i).klaeren.some(t=>!t.k||t.k===res.b.k))});
+    if(!odd){closeSheet();render();toast(`${SN(res.b.k)}: ${eur(bescheidSum(res.b))}, alles wie erwartet`);return}
+    render();proofResult(res)}
   catch(err){e.busy=false;e.msg="Automatisch übernehmen ging nicht. Bitte prüfen und selbst übernehmen.";drawProof()}
 }
 function proofSummary(res){
