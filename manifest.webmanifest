@@ -1,14 +1,13 @@
 {
-  "name": "PKV & Beihilfe",
-  "short_name": "PKV+Beihilfe",
+  "name": "Quitt",
+  "short_name": "Quitt",
   "description": "Arztrechnungen der Familie: Einreichen bei PKV und Beihilfe, Erstattung und Zahlung im Blick.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#f9f9ff",
-  "theme_color": "#163a6b",
+  "background_color": "#e6dcc8",
+  "theme_color": "#1f5c4a",
   "share_target": {
     "action": "./share",
     "method": "POST",
