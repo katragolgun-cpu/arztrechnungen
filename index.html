@@ -624,7 +624,7 @@ const REASON_TEXT={ehe:"Formular Ehepartner/in fehlte",doppelt:"doppelt eingerei
 const REASON_TASK={ehe:"r_ehe",doppelt:"r_doppelt",original:"r_original",gebuehr:"r_gebuehr"};
 // Fälligkeit: Datum von der Rechnung, sonst Rechnungsdatum + Zahlungsfrist
 function dueDate(inv){
-  if(inv.dueDate)return inv.dueDate;
+  if(inv.dueDate&&!(inv.invoiceDate&&inv.dueDate<inv.invoiceDate))return inv.dueDate; // v123: Datum vor der Rechnung = Lesefehler
   const base=inv.invoiceDate||inv.receivedDate;if(!base)return null;
   const d=new Date(base+"T12:00:00");d.setDate(d.getDate()+(+S.settings.payDays||30));
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -1624,6 +1624,7 @@ function moreHtml(inv,c){
     if(x.state==="wait"||x.state==="done")L.push(b("resub",`${SN(x.k)}: erneut einreichen`,x.k));}
   if(c.unpaid&&c.step!=="bezahlen"&&!S.edit.showPay)L.push(b("paysec","Schon jetzt überweisen"));
   if(c.unpaid)L.push(b("feeask",c.fee>0?"Mahngebühr ändern":"Mahnung erhalten"));
+  if(c.unpaid&&!c.pkv.list.length&&!c.bh.list.length)L.push(b("toplan","Ist ein Behandlungsplan"));
   return `
     ${S.edit.issueAsk?`<div class="sec" style="margin-top:10px"><label class="f">Art<select id="isKind">${["fehlbuchung","nachreichen","original","nachfrage","sonst"].map(k=>`<option value="${k}">${esc(TASK_LABEL[k])}</option>`).join("")}</select></label>
       <label class="f">Was ist zu klären?<input id="isText" placeholder="z. B. AXA hat auf Olgun statt Ikra gebucht"></label>
@@ -1698,6 +1699,7 @@ async function viewClick(e){
     case "issueno":S.edit.issueAsk=false;return again();
     case "issuesave":{const t=$("#isText").value.trim();if(!t){toast("Bitte kurz beschreiben");return}
       inv.issues=[...(inv.issues||[]),{id:uid(),kind:$("#isKind").value,text:t,created:today(),done:null}];S.edit.issueAsk=false;await saveInvoice(inv);toast("Punkt steht jetzt unter „Zu tun › Klären“");return again()}
+    case "toplan":{const p=await invoiceToPlan(inv.id);if(!p)return toast("Geht nicht: Es gibt schon einen Bescheid oder eine Zahlung.");closeSheet();toast("Ist jetzt ein Behandlungsplan");return openPlan(p.id)}
     case "feeask":S.edit.feeAsk=true;again();$(".nextstep")?.scrollIntoView({block:"center"});$("#feeAmt")?.focus();return;
     case "feeno":S.edit.feeAsk=false;return again();
     case "feesave":inv.fee=numIn($("#feeAmt").value||"0")||0;S.edit.feeAsk=false;await saveInvoice(inv);toast(inv.fee?`Mahngebühr ${eur(inv.fee)} eingetragen`:"Mahngebühr entfernt");return again();
@@ -1710,7 +1712,8 @@ async function viewClick(e){
       if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:f.name});S.edit.giroSent=true}catch{}}
       else{const u=URL.createObjectURL(bl);const a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);S.edit.giroSent=true}
       }catch{toast("QR-Code konnte nicht erstellt werden")}return again()}
-    case "paid":inv.payment={date:today(),at:nowIso(),amount:r2((+inv.amount||0)+(+inv.fee||0))};S.edit.showPay=false;await saveInvoice(inv);toast("Als bezahlt markiert");return again();
+    case "paid":inv.payment={...(inv.payment||{}),date:today(),at:nowIso(),amount:r2((+inv.payment?.amount||0)+calc(inv).open)}; // v123: nur den offenen Rest, Direktzahlung der Versicherung nicht mitzählen
+      S.edit.showPay=false;await saveInvoice(inv);toast("Als bezahlt markiert");return again();
     case "paysec":S.edit.showPay=true;again();$(".nextstep")?.scrollIntoView({block:"start"});return;
     case "copy":{const p=payData(inv,calc(inv));let v=p[k];if(k==="amount")v=p.amount.toFixed(2).replace(".",",");try{await navigator.clipboard.writeText(String(v));toast("Kopiert: "+v)}catch{toast(String(v))}return}
     case "opendoc":return openRef(inv.doc);
@@ -1727,7 +1730,9 @@ async function viewClick(e){
    Spätere Rechnungen werden mit dem Plan verknüpft (inv.planId) und mit Plan und Zusage verglichen. */
 const PLAN_RE=/(behandlungsplan|heil-?\s*und\s*kostenplan|kostenvoranschlag|kostenplan)/i;
 const NOT_PLAN_RE=/(liquidation|rechnungsbetrag|rechnungsnummer|rechnung\s+nr|bitte\s+zahlen\s+sie)/i;
-const isPlanText=t=>PLAN_RE.test(t||"")&&!NOT_PLAN_RE.test(t||"");
+// v123: eindeutige Merkmale eines Plans gehen vor (HKP-Nr., geschätzte Gesamtkosten, „Der vorliegende Behandlungsplan“)
+const SURE_PLAN_RE=/HKP-?\s*Nr|behandlungskosten\s+insgesamt|vorliegende\s+(?:behandlungs|heil|kosten)/i,SURE_BILL_RE=/rechnungsbetrag|bitte\s+(?:zahlen|überweisen)|zahlbar\s+bis/i;
+const isPlanText=t=>PLAN_RE.test(t||"")&&(SURE_PLAN_RE.test(t)&&!SURE_BILL_RE.test(t)||!NOT_PLAN_RE.test(t));
 function blankPlan(){const p=S.settings.people[0]?.name||"";
   return {id:null,patient:p,doctor:"",hkpNr:"",date:today(),amount:"",note:"",doc:{},pkv:{},bh:{},done:null,log:[]}}
 function planSide(p,k){const s=p[k]||{};
@@ -1789,6 +1794,18 @@ function parsePlan(text,p){
   else{const m=t.match(/Dr\.\s*(?:med\.?\s*)?(?:dent\.?\s*)?(?:[A-ZÄÖÜ]\.\s*)?([A-ZÄÖÜ][a-zäöüß]{2,})/);if(m)p.doctor="Dr. "+m[1]}
   return p;
 }
+
+/* v123: Als Rechnung erfasster Behandlungsplan -> Plan. Einreichungen, Beleg und Verlauf gehen mit. Feste Kennung, damit zwei Geräte nicht zwei Pläne anlegen. */
+async function invoiceToPlan(id){
+  const inv=S.inv.find(x=>x.id===id);if(!inv)return null;
+  if(inv.payment?.date||itemsOf(id,"pkv").length||itemsOf(id,"bh").length)return null;
+  const s=k=>({...(inv[k]?.submitted?{submitted:inv[k].submitted}:{}),...(inv[k]?.antrag?{antrag:inv[k].antrag}:{})});
+  const p={...blankPlan(),id:"plan-"+id,createdAt:nowIso(),patient:inv.patient,doctor:title(inv),hkpNr:(String(inv.invoiceNo||"").match(/\d{3,}/)||[""])[0],date:inv.invoiceDate||today(),amount:inv.amount,note:inv.note||"",
+    doc:structuredClone(inv.doc||{}),pkv:s("pkv"),bh:s("bh"),log:(inv.log||[]).map(l=>({d:l.date,t:l.text}))};
+  planLog(p,"War als Rechnung erfasst, in Behandlungsplan umgewandelt");
+  await savePlan(p,true);
+  await dbDel("invoices",id);S.deleted[id]=nowIso();await dbPut("meta",{key:"deleted",items:S.deleted});
+  S.inv=S.inv.filter(x=>x.id!==id);reindex();render();scheduleSync();return p}
 
 /* ---- Erfassen und Bearbeiten ---- */
 async function openPlanNew(file,known){
@@ -2159,6 +2176,7 @@ async function ocr(input){
   try{
     const text=await readText(input),pdfOwn=input.src==="pdf";
     if(S.edit!==E||E.mode!=="edit")return;
+    if(!E.inv.id&&E.file&&isPlanText(text)){toast("Behandlungsplan erkannt, keine Rechnung");return openPlanNew(E.file,text)} // v123
     readForm();const names=[...new Set([...S.inv.map(i=>i.doctor),...S.inv.map(i=>i.billing)].filter(Boolean))];
     const got=parseInvoiceText(text||"",S.settings.people.map(p=>p.name),names);S.edit.ocrText=text||"";S.edit.ocrPatient=!!got.patient;
     const inv=S.edit.inv;const filled=[];
@@ -3504,6 +3522,7 @@ async function syncNow(){
   if(!G.err&&!G.fix116){G.fix116=true;try{await fixV116()}catch(e){glog("Korrektur v116 fehlgeschlagen")}}
   if(!G.err&&!G.fix117){G.fix117=true;try{await fixV117()}catch(e){glog("Korrektur v117 fehlgeschlagen")}}
   if(!G.err&&!G.fix120){G.fix120=true;try{await fixV120()}catch(e){glog("Korrektur v120 fehlgeschlagen")}}
+  if(!G.err&&!G.fix123){G.fix123=true;try{await fixV123()}catch(e){glog("Korrektur v123 fehlgeschlagen")}}
   if(G.dirty&&!G.err)scheduleSync();
 }
 /* Sicherung des Drive-Stands vor dem Überschreiben: höchstens einmal pro Stunde, bei Risiko immer. Die letzten 48 bleiben. */
@@ -3674,6 +3693,9 @@ async function fixV120(){let n=0;
   for(const pl of [...(S.plans||[])]){if(!PVS_OLD.test(pl.doctor||""))continue;
     const c=structuredClone(pl);c.doctor=PVS_NEW;await savePlan(c,true);n++}
   if(n){reindex();glog("Korrektur v120: "+n+" Einträge auf „PVS Rhein-Ruhr GmbH“");scheduleSync();render()}}
+
+/* v123: HKP 18260 (Dr. Ayna, 2.053,73 €) war als Rechnung erfasst (Hinweis Olgun, 30.12.2026) */
+async function fixV123(){const i=S.inv.find(x=>x.id==="mxb037o0mw5tg"&&/HKP/i.test(x.invoiceNo||""));if(i&&await invoiceToPlan(i.id))glog("Korrektur v123: HKP 18260 ist jetzt ein Behandlungsplan")}
 
 /* ================= Start ================= */
 (async()=>{
