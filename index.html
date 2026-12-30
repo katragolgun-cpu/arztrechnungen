@@ -727,7 +727,7 @@ header.top .lamp.gruen{background:#4fc07f}
 // Gleiche Datei für Test (/v2/) und produktiv (Hauptadresse). Test: Kopie der echten Daten, Drive nur lesen; produktiv: echte Daten im Ordner „Arztrechnungen“.
 const PROD=!/\/v2\//.test(location.pathname);
 const V2=PROD?"p2_":"qt_";
-const APP_VERSION="v134"; // gleich halten: Test in version.txt, echte App in sw.js
+const APP_VERSION="v135"; // gleich halten: Test in version.txt, echte App in sw.js
 const LS={get(k){try{return localStorage.getItem(V2+k)}catch{return null}},set(k,v){try{localStorage.setItem(V2+k,v)}catch{}},del(k){try{localStorage.removeItem(V2+k)}catch{}}};
 
 /* ================= Speicher (IndexedDB, eigene Datenbank der Testversion) ================= */
@@ -3880,6 +3880,9 @@ async function syncNow(){
       catch(e){if(e.code==="auth")throw e;S.settings.driveDataId=null;await ensureFolders()}}
     if(!S.settings.overwriteRemote)remote=remoteRaw;
     for(const [id,t] of Object.entries(remote?.deleted||{}))if(!S.deleted[id]||S.deleted[id]<t)S.deleted[id]=t;
+    // Erster Abgleich mit Quitt auf einem Gerät, das tagelang nicht abgeglichen hat: Was in Drive steht, gilt
+    const alt=!LS.get("quitt")&&remote&&(!S.settings.lastSnapshot||days(S.settings.lastSnapshot,today())>3);
+    if(alt){const old=l=>new Set((l||[]).map(x=>x.id));for(const [k,r] of [["inv",remote.invoices],["besch",remote.bescheide],["plans",remote.plans]]){const ids=old(r);S[k]=S[k].map(x=>ids.has(x.id)?{...x,updatedAt:""}:x)}glog("Altes Gerät: Stand aus Drive übernommen")}
     const im=mergeList(S.inv,remote?.invoices,S.deleted),bm=mergeList(S.besch,remote?.bescheide,S.deleted),pm=mergeList(S.plans,remote?.plans,S.deleted);
     S.besch=[...bm.values()];reindex();
     // Eigene neue Belege hochladen (fremde aus der echten App werden nie verändert)
@@ -3925,6 +3928,7 @@ async function syncNow(){
     S.settings.overwriteRemote=false;
     await dailySnapshot(data);
     await dbPut("meta",{key:"settings",...S.settings});
+    LS.set("quitt","1");
     G.last=new Date();glog(`Abgleich ok (${S.inv.length} Rechnungen, ${S.besch.length} Bescheide)`);
   }catch(e){G.err=e.code==="auth"?"auth":e.code==="guard"?"guard":"fail";G.dirty=e.code!=="guard";glog("Abgleich fehlgeschlagen: "+(e?.message||e))}
   finally{G.busy=false;updateChip();render()}
@@ -4224,11 +4228,8 @@ if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("messag
     S.deleted=(await dbGet("meta","deleted"))?.items||{};S.trash=(await dbGet("meta","trash"))?.items||[];
   }catch(err){$("#list").innerHTML=`<div class="empty">Speicher nicht verfügbar. Bitte nicht im privaten Modus öffnen.</div>`;return}
   reindex();S.loaded=true;
-  await fixV101();
-  await fixV106();
-  await fixV107();
-  await fixV108();
-  await fixV109();
+  // Die Korrekturen v101 bis v109 stehen längst in Drive. Beim Start laufen sie nicht mehr: Auf einem Gerät mit altem Stand
+  // bekämen veraltete Einträge sonst einen frischen Zeitstempel und würden neuere in Drive überschreiben.
   if(tokenValid()&&!S.settings.driveLinked){S.settings.driveLinked=true;await dbPut("meta",{key:"settings",...S.settings})}
   render();updateChip();
   if(AUTH?.auto){const a=LS.get("garea");if(AREAS.some(x=>x.id===a)&&a!==S.area){S.area=a;render()}}LS.del("garea");
