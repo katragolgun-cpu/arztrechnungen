@@ -727,7 +727,7 @@ header.top .lamp.gruen{background:#4fc07f}
 // Gleiche Datei für Test (/v2/) und produktiv (Hauptadresse). Test: Kopie der echten Daten, Drive nur lesen; produktiv: echte Daten im Ordner „Arztrechnungen“.
 const PROD=!/\/v2\//.test(location.pathname);
 const V2=PROD?"p2_":"qt_";
-const APP_VERSION="v135"; // gleich halten: Test in version.txt, echte App in sw.js
+const APP_VERSION="v136"; // gleich halten: Test in version.txt, echte App in sw.js
 const LS={get(k){try{return localStorage.getItem(V2+k)}catch{return null}},set(k,v){try{localStorage.setItem(V2+k,v)}catch{}},del(k){try{localStorage.removeItem(V2+k)}catch{}}};
 
 /* ================= Speicher (IndexedDB, eigene Datenbank der Testversion) ================= */
@@ -1200,8 +1200,7 @@ function unterwegsHtml(rows,inStack){
   const row=({i,c},t)=>`<button type="button" class="u-row" data-open="${esc(i.id)}"><span class="u-t"><b>${esc(title(i))}</b><span>${esc(i.patient)}${t}</span></span>${routeMini(c)}</button>`;
   if(w.length||ob.length)h+=`<div class="u-list">${w.map(r=>row(r,(a=>a?` · nachgehakt ${dfmt(a).slice(0,6)}`:r.d?` · seit ${dfmt(r.d).slice(0,6)}`:"")(sides(r.c).filter(x=>x.state==="wait"&&x.s.asked).map(x=>x.s.asked).sort().pop()))).join("")}${ob.map(r=>row(r," · Widerspruch")).join("")}</div>`;
   const pl=S.plans.filter(p=>planMine(p)&&!p.done&&!planStack(p)).length;
-  const askB=askWait("pkv").length||askWait("bh").length?`<button type="button" class="btn tk-go" style="margin-top:12px" data-act="askopen">Nachgehakt eintragen</button>`:"";
-  return {n:money.length+w.length+ob.length+pl,old:oldG.size>0,html:h+plansLaeuftHtml()+askB}}
+  return {n:money.length+w.length+ob.length+pl,old:oldG.size>0,html:h+plansLaeuftHtml()}}
 /* ---- Zu tun: was ich selbst machen muss ---- */
 function zutunHtml(rows){
   let h="";
@@ -1658,7 +1657,7 @@ function viewNow(c){
 function viewMenuHtml(inv,c){
   const b=(act,label,k)=>`<button type="button" role="menuitem" data-act="${act}"${k?` data-k="${k}"`:""}>${label}</button>`,L=[b("edit","Bearbeiten"),b("logadd","Notiz in den Verlauf"),b("issueadd","Etwas klären")];
   for(const x of sides(c)){if(x.state==="na")continue;
-    if(x.state==="wait")L.push(b("ask",`${SN(x.k)}: Betrag ohne Bescheid eintragen`,x.k));
+    if(x.state==="wait")L.push(b("askopen",`${SN(x.k)}: nachgehakt eintragen`,x.k),b("ask",`${SN(x.k)}: Betrag ohne Bescheid eintragen`,x.k));
     if(x.state!=="todo")L.push(b("resub",`${SN(x.k)}: erneut einreichen`,x.k))}
   if(c.unpaid&&c.step!=="bezahlen"&&!S.edit.showPay)L.push(b("paysec","Schon jetzt überweisen"));
   if(c.unpaid)L.push(b("feeask",c.fee>0?"Mahngebühr ändern":"Mahnung erhalten"));
@@ -1794,9 +1793,10 @@ const askWait=k=>[...S.inv.map(i=>({id:i.id,i,z:calc(i)[k],old:calc(i)[k].askDue
 // Nachhaken merken: letzter Stand für die Erinnerung, alle Male für den Verlauf
 function setAsked(s,date,note){s.askLog=[...(s.askLog||(s.asked?[{date:s.asked}]:[])),{date,...(note?{note}:{})}];s.asked=date;if(note)s.askNote=note;else delete s.askNote}
 const askedText=s=>s.asked?`Nachgehakt am ${dfmt(s.asked)}${s.askNote?`: ${s.askNote}`:""}`:"";
-function openAsk(k){const has=["pkv","bh"].filter(q=>askWait(q).length);if(!has.length)return toast("Du wartest gerade auf keinen Bescheid.");
+function openAsk(k,id){ // id: aus einer Rechnung oder einem Plan geöffnet, nur dieser Eintrag ist vorgewählt
+  const has=["pkv","bh"].filter(q=>askWait(q).length);if(!has.length)return toast("Du wartest gerade auf keinen Bescheid.");
   if(!has.includes(k))k=has.sort((a,b)=>askWait(b).filter(x=>x.old).length-askWait(a).filter(x=>x.old).length)[0];
-  S.edit={mode:"ask",urls:[],k,on:new Set(askWait(k).filter(x=>x.old).map(x=>x.id)),note:LS.get("asknote_"+k)||"",date:today()};drawAsk()}
+  S.edit={mode:"ask",urls:[],k,on:new Set(id?[id]:askWait(k).filter(x=>x.old).map(x=>x.id)),note:LS.get("asknote_"+k)||"",date:today()};drawAsk()}
 function drawAsk(){const E=S.edit,k=E.k,L=askWait(k),n=k==="bh"?"der Beihilfe":"AXA",cnt=L.filter(x=>E.on.has(x.id)).length,both=["pkv","bh"].every(q=>askWait(q).length);
   sheet(`Bei ${n} nachgehakt`,`${both?`<nav class="seg" aria-label="Wo nachgehakt" style="margin-bottom:6px">${["pkv","bh"].map(q=>`<button type="button" data-act="askk" data-k="${q}" aria-pressed="${q===k}">${SN(q)}</button>`).join("")}</nav>`:""}
     <div class="u-list">${L.map(x=>`<div class="u-row"><button type="button" class="u-t b-pick" data-act="askpick" data-id="${esc(x.id)}" aria-pressed="${E.on.has(x.id)}"><i aria-hidden="true"></i><span class="u-t"><b>${esc(x.i?title(x.i):x.p.doctor||"Behandlungsplan")}</b><span>${esc((x.i||x.p).patient)} · ${eur((x.i||x.p).amount)}${x.p?" · Behandlungsplan":""}</span><span>eingereicht ${dfmt(x.z.s.submitted).slice(0,6)}${x.z.s.asked?`, nachgehakt ${dfmt(x.z.s.asked).slice(0,6)}`:""}</span></span></button></div>`).join("")}</div>
@@ -2004,6 +2004,7 @@ async function viewClick(e){
   const again=()=>drawView();
   switch(act0){
     case "viewmenu":S.edit.menu=!S.edit.menu;return again();
+    case "askopen":return openAsk(b.dataset.k,inv.id);
     case "close":S.guide=null;closeSheet();return render();
     case "planopen":closeSheet();return openPlan(b.dataset.plan);
     case "gnext":return guideNext();
@@ -2247,7 +2248,7 @@ function planSideHtml(p,k){
   else{h+=`<p class="status" style="margin:0 0 10px">Eingereicht am ${dfmt(s.submitted)}. ${s.asked?esc(askedText(s))+". ":""}Was kam zurück?</p>`;
     h+=S.edit.teil===k?`${field("Zugesagter Betrag (€)","pl_ok_"+k,planAns(s)==="teil"?s.ok:"","number")}<div class="btnrow"><button type="button" class="btn primary" data-act="plteilok" data-k="${k}">Speichern</button><button type="button" class="btn" data-act="plteilno">Abbrechen</button></div>`
       :`<div class="btnrow three"><button type="button" class="btn" data-act="plans" data-k="${k}" data-v="voll">Zusage</button><button type="button" class="btn" data-act="plteil" data-k="${k}">Teilzusage</button><button type="button" class="btn" data-act="plans" data-k="${k}" data-v="ab">Absage</button></div>
-      <div class="btnrow">${planPhase(p)==="ask"&&x.state==="wait"?`<button type="button" class="btn link" data-act="plasked" data-k="${k}">Habe nachgefragt</button>`:""}<button type="button" class="btn link" data-act="plundo" data-k="${k}">Doch nicht eingereicht</button></div>`}
+      <div class="btnrow">${x.state==="wait"?`<button type="button" class="btn link" data-act="plasked" data-k="${k}">Nachgehakt eintragen</button>`:""}<button type="button" class="btn link" data-act="plundo" data-k="${k}">Doch nicht eingereicht</button></div>`}
   return h+`</div>`;
 }
 function planCompareHtml(p){
@@ -2299,7 +2300,7 @@ async function planClick(e){
     case "plteilno":S.edit.teil=null;S.edit.okEdit=null;return drawPlan();
     case "plteilok":{const v=numIn($("#pl_ok_"+k)?.value);if(v===""){setStatus("Bitte den zugesagten Betrag eintragen.",true);return}
       p[k].ans="teil";p[k].ok=v;p[k].okDate=today();delete p.decision;S.edit.teil=null;return done(`${SN(k)}: Teilzusage ${eur(v)}`)}
-    case "plasked":setAsked(p[k],today());return done(`Bei ${SN(k)} nachgefragt`);
+    case "plasked":return openAsk(k,p.id);
     case "plandec":return planDecide(p.id,b.dataset.v);
     case "pldone":p.done=today();return done("Abgeschlossen");
     case "plreopen":p.done=null;delete p.decision;return done("Wieder geöffnet");

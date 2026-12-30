@@ -1,5 +1,5 @@
 // Offline-Unterstützung: App-Dateien und PDF-Anzeige werden zwischengespeichert.
-const VERSION = "v135";
+const VERSION = "v136";
 const SHELL = "shell-" + VERSION;
 const RUNTIME = "runtime-" + VERSION;
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "fonts/nunito-800.woff2", "fonts/nunito-800-ext.woff2"];
