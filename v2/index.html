@@ -678,6 +678,10 @@ header.top{background:#1f5c4a;color:#fffaf0;padding:calc(12px + env(safe-area-in
 header.top h1{font-size:28px;gap:12px;color:#fffaf0;min-width:0}
 header.top .logo{width:66px;height:48px}
 header.top .iconbtn.sq{color:#fffaf0}
+/* Tagline unter dem Logo, nur auf der Startseite (Olgun, 30.12.2026) */
+header.top{flex-wrap:wrap;row-gap:7px}header.top h1{flex:1}
+header.top .claim{flex:0 0 100%;margin:0;font:700 15px/1.3 var(--f-kopf);letter-spacing:.01em;color:#dbe5d8}
+header.top .claim[hidden]{display:none}
 header.top .iconbtn.sq[aria-pressed="true"]{background:rgba(255,250,240,.18);color:#fffaf0}
 header.top .iconbtn:active{background:rgba(255,250,240,.28)}
 header.top .lamp{border:2px solid #fffaf0;box-sizing:content-box}
@@ -696,6 +700,7 @@ header.top .lamp.gruen{background:#4fc07f}
   <header class="top">
     <h1><svg class="logo" id="logo" viewBox="0 0 88 64" aria-hidden="true"><path d="M2 2H86V22A10 10 0 0 0 86 42V62H2V42A10 10 0 0 0 2 22Z" fill="#fffaf0"/><g fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 18H42L60 32" stroke="#1f5c4a"/><path d="M22 46H42L60 32" stroke="#c98a1b"/></g><circle cx="62" cy="32" r="8" fill="#fffaf0" stroke="#b03a22" stroke-width="5.5"/></svg><span id="htitle">Quitt</span></h1>
     <div class="hbtns"><button class="iconbtn sq" id="btnSearch" type="button" aria-label="Alle Rechnungen durchsuchen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button><button class="iconbtn sq" id="btnSettings" type="button" aria-label="Einstellungen" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="iconbtn sq" id="btnLamp" type="button" aria-label="Stand des Abgleichs"><span class="lamp gelb" id="lamp"></span></button></div>
+    <p class="claim" id="claim">Arztrechnungen stressfrei einreichen</p>
   </header>
   <div class="teststrip">TEST · Kopie deiner Daten · schreibt nichts in Drive</div>
   <div id="neuBar" class="neu" hidden><span aria-live="polite">Neue Version da</span><button type="button" class="btn primary" id="btnNeu">Laden</button></div>
@@ -727,7 +732,7 @@ header.top .lamp.gruen{background:#4fc07f}
 // Gleiche Datei für Test (/v2/) und produktiv (Hauptadresse). Test: Kopie der echten Daten, Drive nur lesen; produktiv: echte Daten im Ordner „Arztrechnungen“.
 const PROD=!/\/v2\//.test(location.pathname);
 const V2=PROD?"p2_":"qt_";
-const APP_VERSION="v136"; // gleich halten: Test in version.txt, echte App in sw.js
+const APP_VERSION="v137"; // gleich halten: Test in version.txt, echte App in sw.js
 const LS={get(k){try{return localStorage.getItem(V2+k)}catch{return null}},set(k,v){try{localStorage.setItem(V2+k,v)}catch{}},del(k){try{localStorage.removeItem(V2+k)}catch{}}};
 
 /* ================= Speicher (IndexedDB, eigene Datenbank der Testversion) ================= */
@@ -1011,7 +1016,7 @@ const PCOL={Olgun:["#E6E3F5","#4A3F86"],Pinar:["#F7E1EC","#86305C"],"Pınar":["#
 const ini=(name,size)=>{const [bg,fg]=PCOL[name]||["#EEECE7","#3D4441"];return `<span class="ini" style="background:${bg};color:${fg}${size?`;width:${size}px;height:${size}px;border-radius:${size/2}px`:""}" aria-hidden="true">${esc((name||"?").slice(0,1).toUpperCase())}</span>`};
 function render(){
   const rows=rowsFor();
-  const at=S.area==="zutun"||S.searchOpen;$("#htitle").textContent=at?"Quitt":AREAS.find(a=>a.id===S.area)?.label||"Quitt";
+  const at=S.area==="zutun"||S.searchOpen;$("#claim").hidden=!at||!!S.grp;$("#htitle").textContent=at?"Quitt":AREAS.find(a=>a.id===S.area)?.label||"Quitt";
   document.body.classList.toggle("ingrp",(S.area!=="zutun"||!!S.grp)&&!S.searchOpen); // roter Knopf nur auf der Startseite (Olgun, 30.12.2026)
   document.body.classList.toggle("home",S.area==="zutun"&&!S.searchOpen&&!S.select);
   renderBanner();if(S.loaded)pushSoon();
