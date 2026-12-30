@@ -607,10 +607,10 @@ button.u-row,button.u-t{cursor:pointer}
 .sb-l{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:9px 12px 9px 14px}
 .sb-l b{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sb-l span{font-size:14px;color:var(--muted)}.sb-l .warn{color:var(--error);font-weight:600}
-.sb-l .sb-z{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:3px;font-variant-numeric:tabular-nums}.sb-l .sb-z b{font-size:14px;color:var(--on-surface)}.sb-l .sb-z b.less{color:var(--error)}
+.sb-l .sb-z{display:flex;flex-wrap:wrap;gap:0 14px;font-variant-numeric:tabular-nums}.sb-l .sb-z b{font-size:inherit;color:var(--on-surface)}.sb-l .sb-z b.less{color:var(--error)}
 .sb-r{flex:none;min-width:118px;display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:0 12px;border-left:2px dashed var(--outline-variant);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-@media (max-width:350px){.sb-r{min-width:0;gap:8px;padding:0 10px}}
 .sb-r i{width:13px;height:13px;border-radius:50%;background:var(--bg);border:1px solid var(--outline-variant)}
+@media (max-width:480px){.sb-l{padding-right:6px}.sb-l .sb-z{font-size:13px;letter-spacing:-.01em}.sb-r{min-width:88px;padding:0 10px}.sb-r i{display:none}}
 .sb-pkv{box-shadow:inset 7px 0 0 #1f5c4a}.sb-bh{box-shadow:inset 7px 0 0 #c98a1b}
 .sb-pkv .sb-l,.sb-bh .sb-l{padding-left:20px}
 .search input:focus{background:var(--surface-lowest)}
@@ -727,7 +727,7 @@ header.top .lamp.gruen{background:#4fc07f}
 // Gleiche Datei für Test (/v2/) und produktiv (Hauptadresse). Test: Kopie der echten Daten, Drive nur lesen; produktiv: echte Daten im Ordner „Arztrechnungen“.
 const PROD=!/\/v2\//.test(location.pathname);
 const V2=PROD?"p2_":"qt_";
-const APP_VERSION="v130"; // gleich halten: Test in version.txt, echte App in sw.js
+const APP_VERSION="v131"; // gleich halten: Test in version.txt, echte App in sw.js
 const LS={get(k){try{return localStorage.getItem(V2+k)}catch{return null}},set(k,v){try{localStorage.setItem(V2+k,v)}catch{}},del(k){try{localStorage.removeItem(V2+k)}catch{}}};
 
 /* ================= Speicher (IndexedDB, eigene Datenbank der Testversion) ================= */
@@ -1346,11 +1346,11 @@ function yearGroups(list,pre,one,many,stub){
     let h=`<section class="a-year"><button type="button" class="a-y" data-grp="${esc(key)}" data-def="${n===0?1:0}" aria-expanded="${open}"><h2>${esc(y)}</h2><span>${l.length} ${l.length===1?one:many}</span>${CHEV}</button>`;
     if(open){let last=null;for(const x of l){const mo=(x.d||"").slice(5,7);if(mo!==last){h+=`<h3>${MONTHS[+mo-1]||"Ohne Monat"}</h3>`;last=mo}h+=stub(x)}}
     return h+`</section>`}).join("")}
-// Zusatzinfos auf dem Abschnitt (Olgun, 30.12.2026): Überweisung, dazu je Seite erhalten / erwartet
+// Eine Zeile auf dem Abschnitt (Olgun, 30.12.2026): Person, Überweisung, je Seite erhalten/erwartet. Am Handy bricht sie höchstens einmal um.
 function stubInfo(i,c,d){
-  const p=i.payment?.date,pay=isApo(i)&&!p?"In der Apotheke bezahlt":p?`Überwiesen am ${p.slice(0,4)===(d||"").slice(0,4)?dfmt(p).slice(0,6):dfmt(p)}`:+i.payment?.direct>0?"Direkt an die Klinik bezahlt":"";
-  const num=v=>eur(v).replace(/\s*€/,""),z=sides(c).filter(x=>x.state!=="na").map(x=>`<span>${SN(x.k)} <b class="${x.received<x.expected-0.014?"less":""}">${num(x.received)}</b> / ${num(x.expected)}\u00a0€</span>`).join("");
-  return `${pay?`<span>${pay}</span>`:""}${z?`<span class="sb-z">${z}</span>`:""}`}
+  const p=i.payment?.date,pay=isApo(i)&&!p?"Apotheke":p?`überwiesen ${p.slice(0,4)===(d||"").slice(0,4)?dfmt(p).slice(0,6):dfmt(p)}`:+i.payment?.direct>0?"direkt bezahlt":"";
+  const num=v=>eur(v).replace(/\s*€/,""),z=sides(c).filter(x=>x.state!=="na").map(x=>`${SN(x.k)} <b class="${x.received<x.expected-0.014?"less":""}">${num(x.received)}</b>/${num(x.expected)}`).join(" · ");
+  return `<span class="sb-z"><span>${[esc(i.patient),pay].filter(Boolean).join(" · ")}</span>${z?`<span>${z}</span>`:""}</span>`}
 function archivHtml(rows){
   let h=`<nav class="seg" aria-label="Archiv"><button type="button" data-arch="rechnungen" aria-pressed="${S.archiv==="rechnungen"}">Rechnungen</button><button type="button" data-arch="bescheide" aria-pressed="${S.archiv==="bescheide"}">Bescheide</button></nav>`;
   if(S.archiv==="bescheide"){
@@ -1358,7 +1358,7 @@ function archivHtml(rows){
     return h+(yearGroups(bs,"yb:","Bescheid","Bescheide",({b})=>{const inv=b.items.map(it=>S.inv.find(x=>x.id===it.invId)).filter(Boolean),names=[...new Set(inv.map(i=>i.patient))].join(", ");
       return `<button type="button" class="stub sb-${b.k}" data-bid="${esc(b.id)}"><span class="sb-l"><b>${SN(b.k)}</b><span>${dfmt(b.date)} · ${inv.length===1?esc(title(inv[0])):inv.length+" Rechnungen"}${names?" · "+esc(names):""}</span>${geldOffen(b)?`<span class="warn">Geld noch nicht da</span>`:""}</span><span class="sb-r">${eur(bescheidSum(b))}</span></button>`})||`<div class="empty">Noch keine Bescheide.</div>`)}
   const done=rows.filter(r=>r.c.archived).map(r=>({...r,d:quittDate(r.i,r.c)})).sort((a,b)=>b.d.localeCompare(a.d));
-  h+=yearGroups(done,"yr:","Rechnung","Rechnungen",({i,c,d})=>`<button type="button" class="stub" data-open="${esc(i.id)}"><span class="sb-l"><b>${esc(title(i))}</b><span>${esc(i.patient)} · quitt am ${dfmt(d).slice(0,6)}</span>${stubInfo(i,c,d)}</span><span class="sb-r">${eur(c.amount)}<i aria-hidden="true"></i></span></button>`)||`<div class="empty">Noch nichts erledigt.</div>`;
+  h+=yearGroups(done,"yr:","Rechnung","Rechnungen",({i,c,d})=>`<button type="button" class="stub" data-open="${esc(i.id)}"><span class="sb-l"><b>${esc(title(i))}</b>${stubInfo(i,c,d)}</span><span class="sb-r">${eur(c.amount)}<i aria-hidden="true"></i></span></button>`)||`<div class="empty">Noch nichts erledigt.</div>`;
   const fin=S.plans.filter(p=>planMine(p)&&p.done).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
   if(fin.length)h+=grp("plaene-fertig","Abgeschlossene Behandlungspläne",`${fin.length}`,"",`<div class="u-list">${fin.map(planRow).join("")}</div>`,false);
   return h;
