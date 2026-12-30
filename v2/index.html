@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Quitt (Test)</title>
-<meta name="theme-color" content="#1f5c4a">
+<meta name="theme-color" content="#17181c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -693,6 +693,52 @@ header.top .lamp.gruen{background:#4fc07f}
 .neu{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 18px;border-radius:6px;background:var(--surface-lowest);font-weight:600}
 .neu[hidden]{display:none}.neu span{flex:1}
 .toast .ta{margin:-8px -8px -8px 14px;min-height:44px;padding:0 10px;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* ===== Neuer Look (nur Test, ab v200, Entwurf vom 30.12.2026): dunkel, oben eine farbige Fläche mit genau einer Aufgabe, darunter Füllstände.
+   Gelb = Aufgabe und Knöpfe, Hellgrün = Beihilfe / Ruhe, Rosa = AXA, Rot = gekürzt */
+:root{--primary:#ffd84d;--on-primary:#1a1a1a;--primary-container:#3a3520;--on-primary-container:#ffe99a;--secondary-container:#30323a;--on-secondary-container:#f4f4f1;--tertiary:#ffc46b;--tertiary-container:#40351f;--on-tertiary-container:#ffdfa8;--error:#ff8a80;--error-container:#4a2323;--on-error-container:#ffd0cb;--green:#b8f34a;--green-container:#2c3a1a;--on-green-container:#d9f9a0;--surface-m3:#17181c;--surface-lowest:#24262d;--surface-low:#1e2026;--surface-mid:#2a2c34;--surface-high:#30323a;--surface-highest:#3c3f49;--on-surface:#f4f4f1;--on-surface-variant:#b3b5bd;--outline:#7d808c;--outline-variant:#3c3f49;--inverse-surface:#f4f4f1;--inverse-on-surface:#17181c;--inverse-primary:#6b5600;--f-kopf:var(--f-ui);--ziegel:#ff5a4d;--ocker:#b8f34a;--bhc:#b8f34a;--pkvc:#ff9ec7;color-scheme:dark}
+.btn.done,.btn.go{color:#16210a}.btn:active{background:rgba(255,216,77,.16)}.btn.primary:active{background:#e6c03a}
+.btn,.btn:active{border-radius:12px}.seg button[aria-pressed="true"]{color:var(--on-primary)}
+.card,.bcard,.sec,.empty,.ticket,.stub,.h-box,.h-money{border:0;border-radius:14px}
+.teststrip{background:#30323a;color:#f4f4f1}
+.route .amt{fill:var(--pkvc)}.route .amt.bh{fill:var(--bhc)}.route .cut{fill:#2a0906}.route circle{stroke:#6b6e79}
+.bar.pkv{background:var(--pkvc)}.bar.bh{background:var(--bhc)}
+.kt{background:#24262d;color:#f4f4f1}.kt .tk-m,.kt .tk-b{color:#b3b5bd}.kt .tk-b b{color:#f4f4f1}.kt .tk-b::before{border-color:#3c3f49}
+.st-2{background:#1c1e23}.st-1{background:#202228}
+.split>button{background:#f4f4f1;color:#17181c}.split .fab,.split .fab:active{border-radius:28px 6px 6px 28px;padding:0 18px 0 20px}.split .more,.split .more:active,.split .more[aria-expanded="true"]{border-radius:6px 28px 28px 6px}
+.bnav{background:#17181c}.bnav .n,.bnav button.zero .n{background:#ffd84d;color:#1a1a1a}
+header.top .logo path:first-child{fill:#17181c}header.top .logo g path:first-child{stroke:var(--pkvc)}header.top .logo g path:last-child{stroke:var(--bhc)}header.top .logo circle{fill:#17181c;stroke:#ffd84d}
+/* Startseite */
+.hero-on{--hb:#ffd84d;--hf:#1a1a1a}.hero-on.ruhe{--hb:#b8f34a;--hf:#16210a}
+.hero-on .teststrip,.hero-on #neuBar,.hero-on #banner{order:-1}
+.hero-on header.top,.hero-on .jetzt{margin-left:calc(-1*max(16px,env(safe-area-inset-left,0px)));margin-right:calc(-1*max(16px,env(safe-area-inset-right,0px)));padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px));background:var(--hb);color:var(--hf)}
+header.top{background:#17181c;box-shadow:none;clip-path:none;border-bottom:1px solid #30323a}header.top .lamp{border-color:#17181c}
+.hero-on header.top{padding-top:12px;margin-bottom:-15px;border:0}.hero-on header.top h1{color:var(--hf)}
+.sb-pkv{box-shadow:inset 7px 0 0 var(--pkvc)}.sb-bh{box-shadow:inset 7px 0 0 var(--bhc)}
+.tk-t{hyphens:auto}
+.hero-on header.top .iconbtn,.hero-on header.top .claim{color:var(--hf)}
+.hero-on #list{gap:0}
+.jetzt{padding-top:16px;padding-bottom:22px;border-radius:0 0 26px 26px;display:flex;flex-direction:column}
+.jetzt .z{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:14.5px}
+.jetzt .z button{border:0;background:none;color:inherit;font:600 14.5px var(--f-ui);min-height:44px;padding:0 0 0 16px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.jetzt h2{font:600 34px/1.08 var(--f-ui);letter-spacing:-.025em;margin:2px 0 10px;overflow-wrap:anywhere;hyphens:auto;text-wrap:balance}
+.jetzt p{font-size:16px;margin:0}
+.jetzt .los{margin-top:18px;border:0;border-radius:14px;background:var(--hf);color:var(--hb);font:600 17px var(--f-ui);min-height:54px;cursor:pointer}
+.jetzt .los:active{opacity:.85}.jetzt :focus-visible,.hero-on header.top :focus-visible{outline-color:var(--hf)}
+.fz{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:2px 12px;margin:22px 2px 10px;font-size:14px;color:var(--muted)}
+.fz h2{font:600 17px/1.3 var(--f-ui);color:var(--ink);margin:0}
+.fz i{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 5px 0 10px}
+.fs{display:block;width:100%;border:0;background:var(--surface-lowest);border-radius:14px;padding:12px 14px 11px;margin:0 0 8px;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.fs:active{background:var(--surface-mid)}
+.fs .o{display:flex;justify-content:space-between;gap:12px;font-size:16px;font-weight:600}
+.fs .o span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.fs .o span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.fs .b{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;background:#3c3f49;margin:9px 0 7px}.fs .b i{min-width:3px}
+.fs .u{font-size:13.5px;color:var(--muted)}.fs .u.warn{color:#ffd84d;font-weight:600}
+.c-bh{background:var(--bhc)}.c-pkv{background:var(--pkvc)}.c-cut{background:#ff5a4d}
+.fs .kommt{opacity:.45}
+.gd{display:flex;align-items:center;gap:12px;background:var(--surface-lowest);border-radius:14px;padding:10px 12px 10px 14px;margin:0 0 8px}
+.gd .u-t{min-height:44px;justify-content:center}.gd .btn{flex:none;min-height:44px}
+@media (min-width:640px){.hero-on header.top,.hero-on .jetzt{margin-left:0;margin-right:0;box-shadow:0 0 0 100vmax var(--hb);clip-path:inset(0 -100vmax);border-radius:0}}
+@media (max-height:480px){.split .fab,.split .fab:active{font-size:0;gap:0;padding:0 16px 0 18px}}
 </style>
 </head>
 <body>
@@ -732,7 +778,7 @@ header.top .lamp.gruen{background:#4fc07f}
 // Gleiche Datei für Test (/v2/) und produktiv (Hauptadresse). Test: Kopie der echten Daten, Drive nur lesen; produktiv: echte Daten im Ordner „Arztrechnungen“.
 const PROD=!/\/v2\//.test(location.pathname);
 const V2=PROD?"p2_":"qt_";
-const APP_VERSION="v137"; // gleich halten: Test in version.txt, echte App in sw.js
+const APP_VERSION="v200"; // gleich halten: Test in version.txt, echte App in sw.js
 const LS={get(k){try{return localStorage.getItem(V2+k)}catch{return null}},set(k,v){try{localStorage.setItem(V2+k,v)}catch{}},del(k){try{localStorage.removeItem(V2+k)}catch{}}};
 
 /* ================= Speicher (IndexedDB, eigene Datenbank der Testversion) ================= */
@@ -986,7 +1032,7 @@ function matchQ(i,q){
 }
 
 /* ================= Hauptseite: drei Bereiche ================= */
-const AREAS=[{id:"zutun",label:"Start"},{id:"konto",label:"Konto"},{id:"archiv",label:"Archiv"}];
+const AREAS=[{id:"zutun",label:"Heute"},{id:"konto",label:"Konto"},{id:"archiv",label:"Archiv"}];
 const AREA_ICON={
   konto:'<path d="M18 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6"/><path d="M20 12v4h-4a2 2 0 0 1 0-4z"/>',
   zutun:'<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z"/><path d="M14 9v1M14 13.5v1"/>',
@@ -995,7 +1041,7 @@ const AREA_ICON={
 };
 function rowsFor(){const rows=S.inv.map(i=>({i,c:calc(i)}));return S.person==="alle"?rows:rows.filter(r=>r.i.patient===S.person)}
 function bescheidMine(b){return S.person==="alle"||b.items.some(it=>S.inv.find(x=>x.id===it.invId)?.patient===S.person)}
-function counts(rows){return {zutun:grpCount(stackItems(rows))}}
+function counts(rows){return {zutun:stackItems(rows).length}} // v200: gleiche Zahl wie „1 von 3“ oben
 // Bescheid wartet auf Geld: Betrag > 0, noch nicht als eingegangen markiert
 function geldOffen(b){return !b.moneyIn&&b.items.some(it=>moneyParts(it.invId,b.k).some(p=>p.b===b))}
 /* Korrektur-Bescheid (v96): Er setzt die Beihilfe neu fest und zieht ab, was der Bescheid davor schon festgesetzt hat.
@@ -1019,6 +1065,7 @@ function render(){
   const at=S.area==="zutun"||S.searchOpen;$("#claim").hidden=!at||!!S.grp;$("#htitle").textContent=at?"Quitt":AREAS.find(a=>a.id===S.area)?.label||"Quitt";
   document.body.classList.toggle("ingrp",(S.area!=="zutun"||!!S.grp)&&!S.searchOpen); // roter Knopf nur auf der Startseite (Olgun, 30.12.2026)
   document.body.classList.toggle("home",S.area==="zutun"&&!S.searchOpen&&!S.select);
+  document.body.classList.toggle("hero-on",S.loaded&&!!S.inv.length&&S.area==="zutun"&&!S.searchOpen&&!S.select&&!(S.grp&&grpItems(stackItems(rows)).length));
   renderBanner();if(S.loaded)pushSoon();
   const n=counts(rows);
   if(PROD&&S.loaded){const all=n.zutun;try{if(navigator.setAppBadge){all?navigator.setAppBadge(all):navigator.clearAppBadge()}}catch{}}
@@ -1128,7 +1175,7 @@ function stackSub(x){
 const stackTitle=x=>x.kind==="batch"?`${x.list.length} Rechnungen einreichen`:x.kind==="antrag"?"Antragsnummer eintragen":x.kind==="plan"?planTitle(x.p):title(x.i);
 /* Strecke: AXA oben, Beihilfe unten, Haltestellen Eingereicht – Bescheid – Geld da, Endstation Arzt.
    now: Haltestellen, an denen Olgun gerade dran ist, z. B. "pkv1" oder "arzt". */
-const RX=[34,118,186,252,318],RCOL={pkv:"#1f5c4a",bh:"#c98a1b"};
+const RX=[34,118,186,252,318],RCOL={pkv:"#ff9ec7",bh:"#b8f34a"};
 function reached(x){if(x.state==="done")return x.moneyOpen||x.cutOpen&&x.received<=0.004?2:3;return x.state==="wait"?1:0}
 function routeNow(x){
   if(x.kind==="pay")return ["arzt"];
@@ -1137,7 +1184,7 @@ function routeNow(x){
   return x.t?.k?[x.t.k+2]:[]}
 function routeSvg(c,now=[],o={}){
   // o.dates: große Fassung in der geöffneten Rechnung, mit Datum an jeder erreichten Haltestelle
-  const D=o.dates,Y=D?{pkv:64,bh:140}:{pkv:44,bh:120},M=D?102:82,H=D?206:162,LY=D?{pkv:20,bh:194}:{pkv:22,bh:150},GREY="#d9ccb2",paid=!c.unpaid;let grey="",col="",dots="",txt="",say=[];
+  const D=o.dates,Y=D?{pkv:64,bh:140}:{pkv:44,bh:120},M=D?102:82,H=D?206:162,LY=D?{pkv:20,bh:194}:{pkv:22,bh:150},GREY="#3c3f49",paid=!c.unpaid;let grey="",col="",dots="",txt="",say=[];
   const sd=d=>dfmt(d).slice(0,6);
   for(const x of sides(c)){const y=Y[x.k],ly=LY[x.k],n=reached(x),full=`M${RX[0]} ${M}L74 ${y}H270L${RX[4]} ${M}`;
     if(x.state==="na"){txt+=`<text x="80" y="${ly}">${SN(x.k)}: kein Anteil</text>`;continue}
@@ -1148,7 +1195,7 @@ function routeSvg(c,now=[],o={}){
     if(D){const inD=x.list.map(e=>e.b.moneyIn).filter(Boolean).sort().pop(),dd=[x.s.submitted&&sd(x.s.submitted),n>1&&x.b?.date&&sd(x.b.date),n>2&&(direct?"direkt":x.received>0.004&&inD?sd(inD):"")];
       dd.forEach((t,j)=>{if(t)txt+=`<text class="dat" x="${RX[j+1]}" y="${x.k==="pkv"?y-17:y+27}" text-anchor="middle">${t}</text>`})}
     txt+=`<text class="amt ${x.k}" x="${D?20:80}" y="${ly}">${SN(x.k)}${o.plain?"":" "+amt}</text>`;
-    const pill=x.objOpen?["Widerspruch läuft","#33291c"]:x.cutOpen?[eur(x.diff)+" gekürzt","#b03a22"]:null;
+    const pill=x.objOpen?["Widerspruch läuft","#ffd84d"]:x.cutOpen?[eur(x.diff)+" gekürzt","#ff8a80"]:null;
     if(pill&&!o.plain)txt+=`<rect x="212" y="${ly-16}" width="128" height="23" rx="4" fill="${pill[1]}"/><text class="cut" x="276" y="${ly}" text-anchor="middle">${pill[0]}</text>`;
     say.push(`${SN(x.k)}: ${["noch nicht eingereicht","eingereicht, Bescheid fehlt","Bescheid da, Geld fehlt",direct?"direkt an die Klinik gezahlt":"Geld ist da"][n]}, ${amt}${pill?", "+pill[0]:""}`)}
   const ac=now.includes("arzt");
@@ -1160,7 +1207,7 @@ function routeSvg(c,now=[],o={}){
   return `<svg class="route" viewBox="0 0 358 ${H}" role="img" aria-label="${esc(say.join(". "))}"><g fill="none" stroke="${GREY}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${grey}</g><g fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${col}</g>${dots}${txt}</svg>`}
 // Kleine Strecke für die Zeilen unter „Unterwegs“
 function routeMini(c){const E=[6,30,54,78];
-  return `<svg class="rmini" viewBox="0 0 84 30" aria-hidden="true"><g fill="none" stroke-width="5" stroke-linecap="round">${sides(c).map((x,j)=>{if(x.state==="na")return "";const y=j?23:7,n=reached(x);return `<path stroke="#bfae8d" d="M6 ${y}H78"/>${n?`<path stroke="${RCOL[x.k]}" d="M6 ${y}H${E[n]}"/>`:""}`}).join("")}</g></svg>`}
+  return `<svg class="rmini" viewBox="0 0 84 30" aria-hidden="true"><g fill="none" stroke-width="5" stroke-linecap="round">${sides(c).map((x,j)=>{if(x.state==="na")return "";const y=j?23:7,n=reached(x);return `<path stroke="#3c3f49" d="M6 ${y}H78"/>${n?`<path stroke="${RCOL[x.k]}" d="M6 ${y}H${E[n]}"/>`:""}`}).join("")}</g></svg>`}
 function ticketHtml(x){
   if(x.kind==="antrag")return `<div class="tk-top"><b class="tk-t">Antragsnummer eintragen</b><span class="tk-m">Beihilfe, eingereicht am ${dfmt(x.date)}</span></div><div class="tk-b"><p class="tk-p">${x.list.map(i=>`${esc(title(i))} (${esc(i.patient)})`).join(", ")}</p>${antragInput(x.date,"antragsave")}</div>`;
   if(x.kind==="batch")return `<div class="tk-top"><b class="tk-t">${x.list.length} Rechnungen einreichen</b><span class="tk-m">${esc(stackSub(x))}</span></div><div class="tk-b"><div class="b-list">${x.list.map(y=>`<div><span>${esc(title(y.i))}</span><b>${eur(y.c.amount)}</b></div>`).join("")}</div><button type="button" class="btn primary tk-go" data-act="batch">Einreichen</button></div>`;
@@ -1178,13 +1225,53 @@ function homeHtml(rows){
   const all=stackItems(rows);
   if(S.grp&&!grpItems(all).length){S.grp=null;document.body.classList.remove("ingrp")}
   if(S.grp)return grpHtml(grpItems(all));
-  const inS=new Set(all.flatMap(x=>x.i?[x.i.id]:x.kind==="batch"?x.list.map(y=>y.i.id):[])),u=unterwegsHtml(rows,inS);
-  let h=`<section class="cases">`;
-  for(const g of ["pay","submit","ask","decide"]){const l=grpItems(all,g),n=grpCount(l);if(!n&&g==="decide")continue;const [t,cls]=grpLine(g,l);
-    h+=`<button type="button" class="case ${n?cls:"zero"}" data-act="grp" data-g="${g}"${n?"":" disabled"}><span class="cn">${n}</span><span class="ct"><b>${GRP[g]}</b><span>${t}</span></span>${n?CHEV:""}</button>`}
-  h+=`</section>`;
-  if(u.n)h+=`<section class="folds">${foldRow("unterwegs","Unterwegs",u.n,S.unterwegsShow,u.html,u.old)}</section>`;
-  return h}
+  return jetztHtml(all)+geldHtml(rows)+standHtml(rows)}
+/* ---- Neue Startseite (v200): oben genau eine Aufgabe, darunter je Rechnung ein Balken ---- */
+const lang=d=>`${+d.slice(8,10)}. ${MONTHS[+d.slice(5,7)-1]}`,bei=k=>k==="bh"?"der Beihilfe":"der AXA";
+const fehltVon=c=>sides(c).filter(x=>x.state==="todo"||x.state==="wait"||x.moneyOpen).map(x=>SN(x.k)).reverse();
+// Überschrift, Satz, Knopf und Aktion zu einer Aufgabe aus stackItems()
+function jetztText(x){
+  const go=t=>`data-act="stackgo" data-id="${esc(x.i.id)}" data-key="${esc(t?taskKey(t):"pay")}"`;
+  if(x.kind==="batch"){const w=[...new Set(x.list.map(y=>y.i.patient))];return [`${x.list.length} Rechnungen einreichen`,`${w.length>1?"Für "+w.join(", "):(x.list.length===2?"Beide":"Alle")+" für "+w[0]}, zusammen ${eur(tot(x.list.map(y=>({amt:y.c.amount}))))}`,"Los geht’s",'data-act="batch"']}
+  if(x.kind==="antrag")return ["Antragsnummer eintragen",`Beihilfe, eingereicht am ${lang(x.date)}`,"Eintragen",'data-act="grp" data-g="submit"'];
+  if(x.kind==="plan")return [{todo:"Behandlungsplan einreichen",ask:"Beim Behandlungsplan nachhaken",decide:"Behandlungsplan entscheiden"}[x.ph],`${x.p.doctor||"Ohne Praxis"}, ${eur(x.p.amount)}`,"Ansehen",`data-plan="${esc(x.p.id)}"`];
+  const {i,c}=x,n=title(i);
+  if(x.kind==="pay"){const f=fehltVon(c),chk=payChecks(i,c)[0]?.[0];
+    return [`${eur(c.open)} überweisen`,`${n}. ${c.overdue?`Überfällig seit ${lang(c.due)}`:c.due?`Zeit bis ${lang(c.due)}`:""}${c.due?". ":""}${chk?chk+".":x.short>0.004?"Das Unterkonto reicht nicht.":f.length?`${f.join(" und ")} ${f.length>1?"fehlen":"fehlt"} noch.`:"Das Geld ist da."}`,"Überweisen",go()]}
+  if(x.kind==="submit"){const w=sides(c).filter(z=>z.state==="todo");return [w.length===1?`Bei ${bei(w[0].k)} einreichen`:"1 Rechnung einreichen",`${n}, ${eur(c.amount)} für ${i.patient}`,"Einreichen",go(x.t)]}
+  if(x.kind==="ask")return [`Bei ${x.ts.map(t=>bei(t.k)).join(" und ")} nachhaken`,`${n}, keine Antwort ${ago(x.from)}`,"Nachhaken",go(x.t)];
+  const z=x.t.k&&c[x.t.k];
+  return [{kuerzung:z&&z.received<=0.004?"Ablehnung ansehen":"Kürzung ansehen",r_gebuehr:"Kürzung ansehen"}[x.t.t]||TASK_SHORT[x.t.t]||"Etwas klären",`${n}${z&&z.diff>0.004?`. ${SN(x.t.k)} zahlt ${eur(z.diff)} weniger`:""}`,"Ansehen",go(x.t)]}
+function jetztHtml(all){
+  document.body.classList.toggle("ruhe",!all.length);
+  if(!all.length){const n=S.inv.map(i=>calc(i)).filter(c=>c.unpaid&&c.due).sort((a,b)=>a.due.localeCompare(b.due))[0];
+    return `<section class="jetzt"><h2>Nichts zu tun.</h2><p>Keine Mahnung in Sicht.${n?` Nächste Rechnung bis ${lang(n.due)}.`:""}</p></section>`}
+  const pos=stackPos(all),[h,p,b,at]=jetztText(all[pos]);
+  return `<section class="jetzt"><div class="z"><span aria-live="polite">${all.length>1?`${pos+1} von ${all.length}`:"Nur noch das"}</span>${all.length>1?`<button type="button" data-act="stacktop" data-key="${esc(all[(pos+1)%all.length].key)}">${pos===all.length-1?"Von vorn":"Nächste"}</button>`:""}</div>
+    <h2>${esc(h)}</h2><p>${esc(p)}</p><button type="button" class="los" ${at}>${esc(b)}</button></section>`}
+// Bescheid ist da: Hier bestätigt Olgun den Geldeingang
+function geldHtml(rows){
+  const m=moneyModel(rows),g=new Map();for(const x of m.old){const y=g.get(x.bid)||{bid:x.bid,amt:0,old:true};y.amt=r2(y.amt+x.amt);g.set(x.bid,y)}
+  const L=[...g.values(),...m.way.values()];if(!L.length)return "";
+  return `<div class="fz"><h2>Ist das Geld da?</h2></div>${L.map(x=>{const b=S.besch.find(z=>z.id===x.bid);return `<div class="gd"><button type="button" class="u-t" data-bid="${esc(x.bid)}"><b>${esc(SN(b?.k))}, ${eur(x.amt)}</b><span class="${x.old?"warn":""}">Bescheid vom ${lang(b?.date||today())}</span></button><button type="button" class="btn primary" data-act="bmoney" data-bid="${esc(x.bid)}">Ja, ist da</button></div>`}).join("")}`}
+// Balken: ganze Breite = Rechnungsbetrag. Volle Farbe = Geld ist da, blass = Bescheid da, Geld kommt noch, rot = offene Kürzung, grau = fehlt
+function balken(c){const w=v=>Math.max(0,Math.min(100,v/(c.amount||1)*100)).toFixed(1);let f="",r="";
+  for(const x of [c.bh,c.pkv]){if(x.state!=="done")continue;const da=r2(x.received-x.openAmt);
+    if(da>0.004)f+=`<i class="c-${x.k}" style="width:${w(da)}%"></i>`;if(x.openAmt>0.004)f+=`<i class="c-${x.k} kommt" style="width:${w(x.openAmt)}%"></i>`;if(x.cutOpen)r+=`<i class="c-cut" style="width:${w(x.diff)}%"></i>`}
+  return `<span class="b" aria-hidden="true">${f}${r}</span>`}
+function standHtml(rows){
+  const L=rows.filter(r=>!r.c.archived).sort((a,b)=>b.c.unpaid-a.c.unpaid||(a.c.unpaid?(a.c.due||"9").localeCompare(b.c.due||"9"):(a.i.invoiceDate||"").localeCompare(b.i.invoiceDate||"")));
+  const pl=S.plans.filter(p=>planMine(p)&&!p.done);if(!L.length&&!pl.length)return "";
+  const aus=r2(L.reduce((s,{c})=>s+sides(c).reduce((a,x)=>a+(x.state==="todo"||x.state==="wait"?x.expected:x.openAmt+(x.cutOpen?x.diff:0)),0),0));
+  const sub=({c})=>{const f=fehltVon(c),t=[];let warn=false;
+    if(c.step==="einreichen"&&c.pkv.state!=="done"&&c.bh.state!=="done"&&!c.wait)t.push("noch einreichen");
+    else if(f.length)t.push(`${f.join(" und ")} ${f.length>1?"fehlen":"fehlt"}`);
+    if(c.cut>0.004)t.push(`${eur(c.cut)} gekürzt`);else if(c.objOpen)t.push("Widerspruch läuft");
+    if(c.unpaid){warn=c.overdue||c.dueSoon;t.unshift(c.overdue?`überfällig seit ${lang(c.due)}`:c.due?`bis ${lang(c.due)} bezahlen`:"noch bezahlen")}else t.unshift("Arzt ist bezahlt");
+    return `<span class="u${warn?" warn":""}">${t.join(", ")}</span>`};
+  return `<div class="fz"><h2>${aus>0.004?`${eur(aus)} stehen noch aus`:"Offene Rechnungen"}</h2><span><i class="c-bh" style="margin-left:0"></i>Beihilfe<i class="c-pkv"></i>AXA</span></div>`
+    +L.map(r=>`<button type="button" class="fs" data-open="${esc(r.i.id)}"><span class="o"><span>${esc(title(r.i))}</span><span>${eur(r.c.amount)}</span></span>${balken(r.c)}${sub(r)}</button>`).join("")
+    +pl.map(p=>`<button type="button" class="fs" data-plan="${esc(p.id)}"><span class="o"><span>Plan ${esc(p.doctor||"")}</span><span>${eur(p.amount)}</span></span><span class="u">${esc(planStatus(p))}</span></button>`).join("")}
 function grpHtml(st){
   const pos=stackPos(st),n=st.length-1,cnt=grpCount(st);
   let h=`<section class="h-sec stack"><div class="g-head"><button type="button" class="iconbtn" data-act="grpback" aria-label="Zurück zur Übersicht">${ICO(I_BACK)}</button><h2>${GRP[S.grp]}</h2><span>${cnt}</span></div>`;
