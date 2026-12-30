@@ -607,7 +607,7 @@ button.u-row,button.u-t{cursor:pointer}
 .sb-l{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:9px 12px 9px 14px}
 .sb-l b{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sb-l span{font-size:14px;color:var(--muted)}.sb-l .warn{color:var(--error);font-weight:600}
-.sb-l .sb-z{display:flex;flex-wrap:wrap;font-variant-numeric:tabular-nums}.dt{display:inline-block;width:6px;height:6px;margin:0 8px;border-radius:50%;background:var(--on-surface);vertical-align:.12em}.sb-l .sb-z b{font-size:inherit;color:var(--on-surface)}.sb-l .sb-z b.less{color:var(--error)}
+.sb-l .sb-z{display:flex;flex-wrap:wrap;font-variant-numeric:tabular-nums}.dt{display:inline-block;width:6px;height:6px;margin:0 8px;border-radius:50%;background:var(--on-surface);vertical-align:.12em}.sb-l .sb-z b{font-size:inherit;font-weight:inherit}.sb-l .sb-z b.less{font-weight:700;color:var(--error)}
 .sb-r{flex:none;min-width:118px;display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:0 12px;border-left:2px dashed var(--outline-variant);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sb-r i{width:13px;height:13px;border-radius:50%;background:var(--bg);border:1px solid var(--outline-variant)}
 @media (max-width:480px){.sb-l{padding-right:6px}.sb-l .sb-z{font-size:13px;letter-spacing:-.01em}.sb-r{min-width:88px;padding:0 10px}.sb-r i,.sb-l .sb-m{display:none}.dt{width:5px;height:5px;margin:0 5px}}
@@ -727,7 +727,7 @@ header.top .lamp.gruen{background:#4fc07f}
 // Gleiche Datei für Test (/v2/) und produktiv (Hauptadresse). Test: Kopie der echten Daten, Drive nur lesen; produktiv: echte Daten im Ordner „Arztrechnungen“.
 const PROD=!/\/v2\//.test(location.pathname);
 const V2=PROD?"p2_":"qt_";
-const APP_VERSION="v132"; // gleich halten: Test in version.txt, echte App in sw.js
+const APP_VERSION="v133"; // gleich halten: Test in version.txt, echte App in sw.js
 const LS={get(k){try{return localStorage.getItem(V2+k)}catch{return null}},set(k,v){try{localStorage.setItem(V2+k,v)}catch{}},del(k){try{localStorage.removeItem(V2+k)}catch{}}};
 
 /* ================= Speicher (IndexedDB, eigene Datenbank der Testversion) ================= */
