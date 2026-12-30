@@ -727,7 +727,7 @@ header.top .lamp.gruen{background:#4fc07f}
 // Gleiche Datei für Test (/v2/) und produktiv (Hauptadresse). Test: Kopie der echten Daten, Drive nur lesen; produktiv: echte Daten im Ordner „Arztrechnungen“.
 const PROD=!/\/v2\//.test(location.pathname);
 const V2=PROD?"p2_":"qt_";
-const APP_VERSION="v133"; // gleich halten: Test in version.txt, echte App in sw.js
+const APP_VERSION="v134"; // gleich halten: Test in version.txt, echte App in sw.js
 const LS={get(k){try{return localStorage.getItem(V2+k)}catch{return null}},set(k,v){try{localStorage.setItem(V2+k,v)}catch{}},del(k){try{localStorage.removeItem(V2+k)}catch{}}};
 
 /* ================= Speicher (IndexedDB, eigene Datenbank der Testversion) ================= */
@@ -1012,7 +1012,7 @@ const ini=(name,size)=>{const [bg,fg]=PCOL[name]||["#EEECE7","#3D4441"];return `
 function render(){
   const rows=rowsFor();
   const at=S.area==="zutun"||S.searchOpen;$("#htitle").textContent=at?"Quitt":AREAS.find(a=>a.id===S.area)?.label||"Quitt";
-  document.body.classList.toggle("ingrp",S.area==="zutun"&&!!S.grp&&!S.searchOpen);
+  document.body.classList.toggle("ingrp",(S.area!=="zutun"||!!S.grp)&&!S.searchOpen); // roter Knopf nur auf der Startseite (Olgun, 30.12.2026)
   document.body.classList.toggle("home",S.area==="zutun"&&!S.searchOpen&&!S.select);
   renderBanner();if(S.loaded)pushSoon();
   const n=counts(rows);
@@ -1927,6 +1927,8 @@ function payLine(inv,c){
 }
 /* ---- KI-Hilfe (Cloudflare Worker, siehe worker.js) ---- */
 const AI_URL="https://pkv-beihilfe-ki.katrag-olgun.workers.dev/";
+// v134: kein Schlüssel zum Eintippen mehr. Die KI kennt denselben abgeleiteten Schlüssel wie der Weckdienst (pushKey).
+const aiOn=()=>!!(S.settings.aiKey||(PROD?S.settings.driveDataId:LS.get("pushid")||tokenValid())),aiKey=async()=>S.settings.aiKey||await pushKey();
 function aiContext(inv,c){
   const L=[`Rechnung: ${title(inv)}${inv.billing?` über ${inv.billing}`:""}, Patient ${inv.patient}, Rechnungsdatum ${dfmt(inv.invoiceDate)}, Betrag ${eur(c.amount)}${inv.treatDate?`, Behandlung ${tfmt(inv.treatDate)}`:""}.`,
     `Aktueller Schritt in der App: ${STEP_LABEL[c.step]}. Offene Aufgaben: ${c.tasks.map(x=>TASK_LABEL[x.t]).join("; ")||"keine"}.`];
@@ -1942,7 +1944,7 @@ function aiContext(inv,c){
 }
 function aiHtml(inv,c){
   const a=S.edit.ai||{};
-  if(!S.settings.aiKey)return `<p class="status" style="margin:0">Zuerst in den Einstellungen unter „KI-Hilfe“ den Schlüssel eintragen.</p>`;
+  if(!aiOn())return `<p class="status" style="margin:0">Zuerst in den Einstellungen mit Google Drive verbinden.</p>`;
   return `
     <div class="btnrow" style="margin-top:8px"><button type="button" class="btn" data-act="aiask" data-q="Was muss ich bei dieser Rechnung als Nächstes tun?">Was ist zu tun?</button><button type="button" class="btn" data-act="aiask" data-q="Erkläre den Text aus dem Bescheid in einfachen Worten und sag, ob sich ein Widerspruch lohnt.">Bescheid erklären</button><button type="button" class="btn" data-act="aisuggest">Aktion vorschlagen</button></div>
     ${a.sug?`<div class="task" style="margin-top:8px"><div class="t">Vorschlag der KI: ${esc(a.sug.label)}</div><p class="status" style="margin:2px 0 6px">${esc(a.sug.why||"")}</p><div class="btnrow"><button type="button" class="btn primary" data-act="aisugdo">Ausführen</button><button type="button" class="btn" data-act="aisugno">Verwerfen</button></div></div>`:a.sugNone?`<p class="status" style="margin-top:6px">${esc(a.sugNone)}</p>`:""}
@@ -1970,9 +1972,9 @@ Antworte NUR mit JSON: {"aktion":"A1","begruendung":"ein kurzer Satz"} oder {"ak
 }
 async function askAI(inv,c,q){
   S.edit.ai={open:true,q,busy:true};drawView();
-  try{const r=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json","X-App-Key":S.settings.aiKey},body:JSON.stringify({question:q,context:aiContext(inv,c)})});
+  try{const r=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json","X-App-Key":await aiKey()},body:JSON.stringify({question:q,context:aiContext(inv,c)})});
     const t=await r.text();
-    if(r.status===401)throw new Error("Schlüssel falsch. Bitte in den Einstellungen prüfen.");
+    if(r.status===401)throw new Error("Die KI hat dieses Gerät nicht erkannt. Bitte einmal die Benachrichtigungen einschalten.");
     if(!r.ok)throw new Error(`KI nicht erreichbar (${r.status}). ${/limit|neuron|quota/i.test(t)?"Tageskontingent aufgebraucht, morgen wieder.":""}`);
     const d=JSON.parse(t);if(d.error)throw new Error(d.error);
     S.edit.ai={open:true,q,answer:(typeof d.answer==="string"?d.answer:JSON.stringify(d.answer,null,1))||"Keine Antwort erhalten."}}
@@ -2574,7 +2576,7 @@ async function ocr(input){
     checkKnownIban();
     setStatus(filled.length?`Erkannt: ${filled.join(", ")}. Bitte prüfen.`:"Nichts sicher erkannt. Bitte Felder ausfüllen.");
     const e=S.edit;
-    if(S.settings.aiKey&&e.ocrText)await aiFillInvoice();else drawAiBox();
+    if(aiOn()&&e.ocrText)await aiFillInvoice();else drawAiBox();
     if(S.edit===e&&e.mode==="edit")await autoInvoice(e);
   }catch(err){if(S.edit===E)setStatus(READ_FAIL,true)}
 }
@@ -2583,7 +2585,7 @@ function aiMissing(){const inv=S.edit?.inv;if(!inv)return [];readForm();
   return [["amount","Betrag",inv.amount===""||inv.amount==null],["invoiceDate","Rechnungsdatum",!inv.invoiceDate],["doctor","Arzt",!inv.doctor],
     ["patient","Person",!S.edit.ocrPatient&&!S.edit.patientLocked],["treatDate","Behandlungsdatum",!!inv.billing&&!inv.treatDate],["invoiceNo","Rechnungsnummer",!inv.invoiceNo],["iban","IBAN",!inv.iban]].filter(x=>x[2]).map(x=>x[1]);}
 function drawAiBox(){const box=$("#aiBox");if(!box||!S.edit||S.edit.mode!=="edit")return;const a=S.edit.aiFill||{};
-  if(!S.settings.aiKey||!S.edit.ocrText){box.innerHTML="";return}
+  if(!aiOn()||!S.edit.ocrText){box.innerHTML="";return}
   const miss=aiMissing();
   if(a.busy){box.innerHTML=`<div class="sec"><p class="status" style="margin:0">Die KI liest die Rechnung gegen …</p></div>`;return}
   if(a.msg||a.warn||a.sug?.length){
@@ -2629,7 +2631,7 @@ Antworte NUR mit JSON: {"art":"rechnung","person":"","arzt":"","abrechnungsstell
 
 /* ================= v92: Rechnung automatisch anlegen, Mahnung zuordnen ================= */
 async function autoInvoice(e){
-  const a=e.aiFill;if(!S.settings.aiKey||!a||a.err||a.busy||!e.aiAns)return;
+  const a=e.aiFill;if(!aiOn()||!a||a.err||a.busy||!e.aiAns)return;
   readForm();const inv=e.inv,art=String(e.aiAns.art||"").toLowerCase();
   if(art==="mahnung")return autoMahnung(e);
   const why=[];
@@ -2750,7 +2752,7 @@ async function openProof(input,pre){
   }catch(e){S.edit.msg="Der Bescheid konnte nicht gelesen werden. Bitte die Rechnungen unten selbst zuordnen."}
   S.edit.busy=false;drawProof();
   const e=S.edit;
-  if(S.settings.aiKey&&e?.mode==="proof"&&e.text){e.msg="Die KI prüft den Bescheid …";drawProof();await proofAuto(e);if(S.edit!==e)return;proofMsg();drawProof()}
+  if(aiOn()&&e?.mode==="proof"&&e.text){e.msg="Die KI prüft den Bescheid …";drawProof();await proofAuto(e);if(S.edit!==e)return;proofMsg();drawProof()}
   if(S.edit===e&&proofClear(e))return autoApply(e);
   if(S.edit===e&&e.rows.length){e.msg="Nicht eindeutig: "+(e.rows.some(r=>r.ambiguous)?"gleicher Betrag bei mehreren Rechnungen – bitte die richtige anhaken.":dupBescheid()?"diesen Bescheid gibt es vermutlich schon.":e.total==null?"die Summe im Bescheid war nicht lesbar.":"die Summe passt noch nicht zum Bescheid.")+" Bitte prüfen und übernehmen.";drawProof()}
 }
@@ -2808,7 +2810,7 @@ function drawProof(){
     ${e.busy?"":`<div class="sec"><h3>Zugeordnete Rechnungen</h3>${rows||`<p class="status" style="margin:0">Noch keine Rechnung zugeordnet.</p>${e.lines?.length?`<p class="status" style="margin:6px 0 0">Im Bescheid stehen:<br>${e.lines.map(l=>`${esc(l.person)} · ${esc(l.date)} · ${eur(l.amount)} → ${eur(l.refund)}`).join("<br>")}</p>`:""}`}
       ${others.length?`<label class="f">Weitere Rechnung zuordnen<select id="addRow"><option value="">– auswählen –</option>${others.map(x=>`<option value="${esc(x.id)}">${esc(title(x))} · ${esc(x.patient)} · ${dfmt(x.invoiceDate)} · ${eur(x.amount)}</option>`).join("")}</select></label>`:""}
       <div class="calc"><span>Summe</span><span><span class="num">${eur(sum)}</span>${prev>0.004?` <span class="status">+ ${eur(prev)} bereits erledigt</span>`:""} ${cmp}</span></div></div>`}
-    ${!e.busy&&S.settings.aiKey?`<div class="sec"><h3>KI</h3>
+    ${!e.busy&&aiOn()?`<div class="sec"><h3>KI</h3>
       ${e.aim?.busy?`<p class="status" style="margin:0 0 6px">Die KI ordnet den Bescheid den Rechnungen zu …</p>`:e.aim?.msg?`<p class="status" style="margin:0 0 6px${e.aim.err?";color:var(--bad)":""}">${esc(e.aim.msg)}</p>`:""}
       ${e.aim?.err?`<div class="btnrow" style="margin-bottom:8px"><button type="button" class="btn" data-act="paimatch">Zuordnung erneut versuchen</button></div>`:""}
       ${e.ai?.busy?`<p class="status" style="margin:0">Die KI liest den Bescheid …</p>`:e.ai?.err?`<p class="status" style="margin:0;color:var(--bad)">${esc(e.ai.err)}</p>`:e.rows.some(r=>r.ai)?`<p class="status" style="margin:0">Die Kommentare kommen beim Übernehmen in den Verlauf.</p>`:e.rows.length&&!e.aim?.err?`<p class="status" style="margin:0">Die KI liest den Bescheid …</p>`:""}
@@ -2829,9 +2831,9 @@ function drawProof(){
     if(b.dataset.act==="papply")return applyProof(b)});
 }
 async function aiCall(question,context,maxTokens){
-  const r=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json","X-App-Key":S.settings.aiKey},body:JSON.stringify({question,context,max_tokens:maxTokens||1500})});
+  const r=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json","X-App-Key":await aiKey()},body:JSON.stringify({question,context,max_tokens:maxTokens||1500})});
   const t=await r.text();
-  if(r.status===401)throw new Error("Schlüssel falsch. Bitte in den Einstellungen prüfen.");
+  if(r.status===401)throw new Error("Die KI hat dieses Gerät nicht erkannt. Bitte einmal die Benachrichtigungen einschalten.");
   if(!r.ok)throw new Error(`KI nicht erreichbar (${r.status}).${/limit|neuron|quota/i.test(t)?" Tageskontingent aufgebraucht, morgen wieder.":""}`);
   const d=JSON.parse(t);if(d.error)throw new Error(d.error);
   return d.answer;
@@ -2873,9 +2875,9 @@ Ist eine Rechnung gekürzt oder abgelehnt und der Grund nicht eindeutig (kein Ei
 Antworte NUR mit JSON, ohne weiteren Text, genau in dieser Form: [{"nr":1,"kommentar":"...","status":"...","empfehlung":"","begruendung":""}]
 Rechnungen:
 ${list}`;
-  try{const r=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json","X-App-Key":S.settings.aiKey},body:JSON.stringify({question:q,context:"Bescheid:\n"+(e.text||"").slice(0,9000),max_tokens:1500})});
+  try{const r=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json","X-App-Key":await aiKey()},body:JSON.stringify({question:q,context:"Bescheid:\n"+(e.text||"").slice(0,9000),max_tokens:1500})});
     const t=await r.text();
-    if(r.status===401)throw new Error("Schlüssel falsch. Bitte in den Einstellungen prüfen.");
+    if(r.status===401)throw new Error("Die KI hat dieses Gerät nicht erkannt. Bitte einmal die Benachrichtigungen einschalten.");
     if(!r.ok)throw new Error(`KI nicht erreichbar (${r.status}).${/limit|neuron|quota/i.test(t)?" Tageskontingent aufgebraucht, morgen wieder.":""}`);
     const d=JSON.parse(t);if(d.error)throw new Error(d.error);
     const ans=typeof d.answer==="string"?d.answer:JSON.stringify(d.answer??"");const m=ans.match(/\[[\s\S]*\]/);if(!m)throw new Error("Die KI hat keine verwertbare Antwort geliefert. Bitte noch einmal versuchen.");
@@ -3553,10 +3555,7 @@ function openSettings(focus){
     <div class="sec"><h3>Benachrichtigungen</h3><div id="pushBox"></div></div>
     <details class="sec fold"><summary><h3>Fristen</h3><span class="status">${s.payDays} Tage, Warnung ${s.warnDays??7} Tage vorher</span></summary><div class="grid2">${field("Zahlungsfrist (Tage)","payD",s.payDays,"number")}${field("Warnen vorher (Tage)","warnD",s.warnDays??7,"number")}</div></details>
     ${s.konto?`<details class="sec fold"><summary><h3>Kontoauszug</h3><span class="status">Sparkasse, CSV</span></summary><p class="status" style="margin:0">Sucht im Kontoauszug nach Geld von AXA und Beihilfe und schlägt vor, was als „Geld ist da“ gilt.</p><div class="btnrow"><button type="button" class="btn" data-act="csvpick">Kontoauszug einlesen</button></div></details>`:""}
-    <details class="sec fold"><summary><h3>KI-Hilfe</h3><span class="status">${s.aiKey?"eingerichtet":"nicht eingerichtet"}</span></summary>
-      ${s.aiKey&&!S.edit.aiEdit?`<div class="setline"><span class="status" style="margin:0">Eingerichtet</span><button type="button" class="btn" data-act="aiedit">Ändern</button></div>`
-      :`<label class="f">Schlüssel (APP_KEY aus Cloudflare)<input id="aiKey" type="password" autocomplete="off" value="${esc(s.aiKey||"")}" placeholder="noch nicht eingetragen"></label>
-      <p class="status" style="margin:0">Kostenlos über Cloudflare. Daten werden dort nicht gespeichert.</p>`}</details>
+    <div class="sec"><div class="setline"><h3 style="margin:0">KI-Hilfe</h3><span class="status" style="margin:0;text-align:right">${aiOn()?"an, kostenlos über Cloudflare":"erst mit Google Drive verbinden"}</span></div></div>
     <details class="sec fold notfall"><summary><h3>Notfall</h3></summary>
       <p class="status" style="margin:0"><b>${PROD?"Wiederherstellen ersetzt alle Daten auf allen Geräten.":"Ersetzt nur die Kopie dieser Testversion."}</b> Nur benutzen, wenn Daten verloren sind. Sicherungen liegen in Drive › Arztrechnungen › _App-Daten › Sicherungen.</p>
       <div class="btnrow"><button type="button" class="btn" data-act="importfile">Aus Sicherungsdatei wiederherstellen</button></div>
@@ -3570,7 +3569,6 @@ function openSettings(focus){
     const n=id=>+String($("#"+id).value).replace(",",".")||0;
     switch(b.dataset.act){
       case "close":return closeSheet();
-      case "aiedit":{const ae=document.createElement("div");ae.innerHTML=`<label class="f">Schlüssel (APP_KEY aus Cloudflare)<input id="aiKey" type="password" autocomplete="off" value="${esc(S.settings.aiKey||"")}"></label>`;b.closest(".setline").replaceWith(ae.firstElementChild);$("#aiKey").focus();return}
       case "link":closeSheet();return connectDrive();
       case "testload":closeSheet();return testLoad();
       case "csvpick":closeSheet();$("#pickCsv").value="";return $("#pickCsv").click();
@@ -3584,7 +3582,7 @@ function openSettings(focus){
       case "importno":S.edit.imp=null;$("#importBox").innerHTML="";return;
       case "save":
         S.settings={...S.settings,people:S.settings.people.map((p,i)=>({...p,name:($("#pn"+i)?.value??p.name).trim(),group:$("#pg"+i)?.value??p.group})).filter(p=>p.name),
-          rates:Object.fromEntries(Object.keys(GROUPS).map(g=>[g,{pkv:r2(n("rp"+g)/100),bh:r2(n("rb"+g)/100)}])),payDays:n("payD")||30,warnDays:n("warnD"),aiKey:($("#aiKey")?.value??S.settings.aiKey??"").trim()};
+          rates:Object.fromEntries(Object.keys(GROUPS).map(g=>[g,{pkv:r2(n("rp"+g)/100),bh:r2(n("rb"+g)/100)}])),payDays:n("payD")||30,warnDays:n("warnD"),aiKey:(S.settings.aiKey??"").trim()};
         await saveSettings();toast("Einstellungen gespeichert");closeSheet();render();
     }
   });

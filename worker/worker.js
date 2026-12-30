@@ -1,6 +1,6 @@
 // Cloudflare Worker: KI-Hilfe für die App „PKV & Beihilfe“
 // Nimmt Text (z. B. aus einem Bescheid) entgegen und fragt Workers AI.
-// Schutz: nur die eigene App-Adresse (Origin) und ein geheimer Schlüssel (APP_KEY, im Dashboard als Secret gesetzt).
+// Schutz: nur die eigene App-Adresse (Origin) und ein geheimer Schlüssel (siehe erlaubt).
 
 const ORIGIN = "https://katragolgun-cpu.github.io";
 const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
@@ -21,6 +21,17 @@ function cors(origin) {
   };
 }
 
+// Zugang: der Schlüssel, den die App selbst ableitet (derselbe Besitzer wie beim Weckdienst quitt-push, KV-Speicher SPEICHER),
+// oder weiterhin der alte APP_KEY.
+async function erlaubt(k, env) {
+  if (k.length < 8) return false;
+  if (env.APP_KEY && k === env.APP_KEY) return true;
+  const da = env.SPEICHER ? await env.SPEICHER.get("besitzer") : null;
+  if (!da) return false;
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(k)));
+  return btoa(String.fromCharCode(...h)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") === da;
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -28,7 +39,7 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     if (request.method !== "POST") return new Response("Nur POST", { status: 405, headers: h });
     if (origin !== ORIGIN) return new Response("Nicht erlaubt", { status: 403, headers: h });
-    if (!env.APP_KEY || request.headers.get("X-App-Key") !== env.APP_KEY)
+    if (!(await erlaubt(request.headers.get("X-App-Key") || "", env)))
       return new Response("Schlüssel fehlt oder falsch", { status: 401, headers: h });
 
     let body;
