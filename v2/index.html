@@ -670,6 +670,12 @@ button.u-row,button.u-t{cursor:pointer}
 .g-head h2{flex:1;margin:0;font:600 22px/1.2 var(--f-kopf)}.g-head span{color:var(--muted);font-variant-numeric:tabular-nums}
 .u-row.cur{border-left:4px solid var(--primary);padding-left:10px}
 body.ingrp #fabWrap{display:none}
+/* v124: Lämpchen, Hinweis auf neue Version, Knopf in der Kurzmeldung */
+.lamp{width:13px;height:13px;border-radius:50%;transition:background .2s}
+.lamp.gruen{background:#2f8a57}.lamp.gelb{background:#e0a21f}.lamp.rot{background:var(--ziegel)}
+.neu{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 18px;border-radius:6px;background:var(--surface-lowest);font-weight:600}
+.neu[hidden]{display:none}.neu span{flex:1}
+.toast .ta{margin:-8px -8px -8px 14px;min-height:44px;padding:0 10px;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -677,8 +683,9 @@ body.ingrp #fabWrap{display:none}
   <div class="teststrip">TEST · Kopie deiner Daten · schreibt nichts in Drive</div>
   <header class="top">
     <h1><svg class="logo" id="logo" viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="22" fill="#1f5c4a"/><path d="M14 22H82V39A9 9 0 0 0 82 57V74H14V57A9 9 0 0 0 14 39Z" fill="#fffaf0" stroke="#fffaf0" stroke-width="4" stroke-linejoin="round"/><g fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M27 35H48L64 48" stroke="#1f5c4a"/><path d="M27 61H48L64 48" stroke="#c98a1b"/></g><circle cx="66" cy="48" r="7.5" fill="#fffaf0" stroke="#b03a22" stroke-width="5"/></svg><span id="htitle">Quitt</span></h1>
-    <div class="hbtns"><button class="iconbtn sq" id="btnSearch" type="button" aria-label="Alle Rechnungen durchsuchen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button><button class="iconbtn sq" id="btnSettings" type="button" aria-label="Einstellungen" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="dot" id="settingsDot" hidden></span></button></div>
+    <div class="hbtns"><button class="iconbtn sq" id="btnSearch" type="button" aria-label="Alle Rechnungen durchsuchen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button><button class="iconbtn sq" id="btnSettings" type="button" aria-label="Einstellungen" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="iconbtn sq" id="btnLamp" type="button" aria-label="Stand des Abgleichs"><span class="lamp gelb" id="lamp"></span></button></div>
   </header>
+  <div id="neuBar" class="neu" hidden><span aria-live="polite">Neue Version da</span><button type="button" class="btn primary" id="btnNeu">Laden</button></div>
   <div id="banner" class="banner" hidden></div>
   <div class="search" id="searchRow" role="search" hidden><input type="text" inputmode="search" id="q" placeholder="Suchen: Nummer, Betrag, Arzt, Person, Datum" aria-label="Rechnungen durchsuchen" autocomplete="off" enterkeyhint="search"><button type="button" id="qClear" aria-label="Suche leeren" hidden>×</button></div>
   <nav class="bnav" id="bnav" role="group" aria-label="Bereiche"></nav>
@@ -707,6 +714,7 @@ body.ingrp #fabWrap{display:none}
 // Gleiche Datei für Test (/v2/) und produktiv (Hauptadresse). Test: Kopie der echten Daten, Drive nur lesen; produktiv: echte Daten im Ordner „Arztrechnungen“.
 const PROD=!/\/v2\//.test(location.pathname);
 const V2=PROD?"p2_":"qt_";
+const APP_VERSION="v124"; // gleich halten: Test in version.txt, echte App in sw.js
 const LS={get(k){try{return localStorage.getItem(V2+k)}catch{return null}},set(k,v){try{localStorage.setItem(V2+k,v)}catch{}},del(k){try{localStorage.removeItem(V2+k)}catch{}}};
 
 /* ================= Speicher (IndexedDB, eigene Datenbank der Testversion) ================= */
@@ -763,7 +771,9 @@ const isApo=inv=>inv.kind==="apotheke";
 const ASK_DAYS=21; // ohne Bescheid länger als 3 Wochen: nachhaken (Auswertung 30.12.2026: bis dahin antworten AXA und Beihilfe fast immer)
 const PLAN_DAYS=28; // Zusage zum Behandlungsplan
 const SUBMIT_DAYS=3; // danach ist Einreichen überfällig
-function toast(msg){const t=$("#toast");t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2800)}
+function toast(msg,act){const t=$("#toast");t.textContent=msg;
+  if(act){const b=document.createElement("button");b.type="button";b.className="ta";b.textContent=act.label;b.onclick=()=>{t.hidden=true;act.fn()};t.append(b)}
+  t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,act?6000:2800)}
 // Wer stellt die Rechnung, wer bekommt das Geld
 const payee=inv=>inv.billing||inv.doctor||"";
 const title=inv=>inv.doctor||inv.billing||"Ohne Arzt";
@@ -1410,10 +1420,9 @@ function overviewSheet(focus){
     if(ev.target.closest('[data-act="ovclose"]'))closeSheet()});
 }
 function renderBanner(){
-  const b=$("#banner");const st=driveStatus();
+  const b=$("#banner"); // abgelaufene Anmeldung zeigt das Lämpchen
   if(PROD&&S.loaded&&S.inv.length&&!S.settings.driveLinked){b.innerHTML=`<span>Nicht mit Drive verbunden. Änderungen bleiben nur auf diesem Gerät.</span><button type="button" class="btn" data-act="settings">Einstellungen</button>`;b.hidden=false;return}
   if(G.err==="guard"&&G.guard){b.innerHTML=`<span><b>Abgleich gestoppt.</b> Er würde in Drive ${G.guard.inv} Rechnung${G.guard.inv===1?"":"en"} und ${G.guard.b} Bescheid${G.guard.b===1?"":"e"} entfernen. Drive bleibt unverändert, eine Sicherung liegt unter Sicherungen.</span><button type="button" class="btn" data-act="syncforce">Trotzdem abgleichen</button>`;b.hidden=false;return}
-  if(st.pending&&!tokenValid()&&S.settings.driveLinked){b.innerHTML=`<span>Drive-Anmeldung abgelaufen. Änderungen sind noch nicht in Drive.</span><button type="button" class="btn" data-act="settings">Anmelden</button>`;b.hidden=false;return}
   b.hidden=true;
 }
 
@@ -2272,7 +2281,7 @@ async function takeIncoming(f,again){
   toast("Dokument wird gelesen …");
   let text="";try{text=await readText({file:f})}
   catch(e){ // v122: Google-Anmeldung abgelaufen: Datei merken, neu anmelden, danach hier weitermachen
-    if(e.code==="auth"&&!again&&navigator.onLine&&S.settings.driveLinked&&await stashShared(f)){toast("Neu bei Google anmelden …");LS.set("sharewait","1");connectDrive();return}}
+    if(e.code==="auth"&&!again&&navigator.onLine&&S.settings.driveLinked&&await stashShared(f)){toast("Neu bei Google anmelden …");LS.set("sharewait","1");connectDrive(true);return}}
   if(/^Bescheid_|leistungsabrechnung|bescheid/i.test(f.name))return openProof({file:f});
   if(text&&BESCHEID_RE.test(text))return openProof({file:f});
   if(text&&isPlanText(text))return openPlanNew(f,text); // v110: Behandlungsplan
@@ -3606,22 +3615,40 @@ const tokenValid=()=>{if(!(G.token&&Date.now()<G.exp-60000))pickToken();return !
 const tokenSource=()=>tokenValid()?G.src:null;
 const REDIRECT_URI=new URL("./",location.href).href;
 function glog(msg){try{const l=JSON.parse(LS.get("glog")||"[]");l.push(new Date().toLocaleTimeString("de-DE")+" "+msg);LS.set("glog",JSON.stringify(l.slice(-15)))}catch{}}
-function connectDrive(){
+/* v124: Anmeldung wie in Schrank. silent = ohne Google-Seite (prompt=none), auto = von der App selbst angestoßen */
+function connectDrive(silent,auto){
   if(!PROD){toast("Bitte in der echten App bei Google anmelden.");return}
-  const state=uid();LS.set("gstate",state);
+  const state=uid();LS.set("gstate",JSON.stringify({state,silent:!!silent,auto:!!auto}));
+  glog((auto?"Automatische ":silent?"Stille ":"")+"Anmeldung gestartet");
   const p=new URLSearchParams({client_id:GOOGLE_CLIENT_ID,redirect_uri:REDIRECT_URI,response_type:"token",scope:DRIVE_SCOPE,include_granted_scopes:"true",state});
-  location.href="https://accounts.google.com/o/oauth2/v2/auth?"+p.toString();
+  if(silent){p.set("prompt","none");const mail=LS.get("gmail");if(mail)p.set("login_hint",mail)} // Konto mitgeben, sonst fragt Google bei mehreren Konten nach
+  const u="https://accounts.google.com/o/oauth2/v2/auth?"+p.toString();
+  if(auto)location.replace(u);else location.href=u; // automatisch: kein zusätzlicher Eintrag für die Zurück-Taste
+}
+// Beim Öffnen und Zurückkehren selbst anmelden: nie mitten in einer Eingabe, nie ohne Netz, höchstens alle 10 Minuten.
+// Lehnt Google ab (gauto="aus"), erst wieder nach einer Anmeldung von Hand. Im Test aus: /v2/ ist bei Google keine erlaubte Rückkehradresse.
+const autoFree=()=>PROD&&S.loaded&&S.settings.driveLinked&&!tokenValid()&&navigator.onLine&&document.visibilityState==="visible"&&!S.edit&&!S.select&&!S.grp&&!S.guide&&!S.kontoEdit&&!S.searchOpen&&!document.querySelector(".sheet");
+async function autoLogin(){
+  if(autoLogin.busy||!autoFree())return;
+  const a=LS.get("gauto");if(a==="aus"||Date.now()-(+a||0)<600000)return;
+  autoLogin.busy=true;
+  try{ // erst prüfen, ob Google erreichbar ist, sonst landet man auf einer Fehlerseite
+    await fetch("https://accounts.google.com/generate_204",{mode:"no-cors",cache:"no-store",signal:AbortSignal.timeout(4000)});
+    if(!autoFree())return;
+    LS.set("gauto",String(Date.now()));if(LS.get("gauto")===null)return;
+    LS.set("garea",S.area);connectDrive(true,true);
+  }catch{glog("Automatische Anmeldung übersprungen: Google nicht erreichbar")}finally{autoLogin.busy=false}
 }
 function readAuthRedirect(){
   if(!location.hash||!/access_token=|error=/.test(location.hash))return null;
   const h=new URLSearchParams(location.hash.slice(1));history.replaceState(null,"",location.pathname+location.search);
-  const saved=LS.get("gstate");LS.del("gstate");
-  if(h.get("error"))return {error:h.get("error")};
-  if(saved&&h.get("state")!==saved)return {error:"state"};
-  return {token:h.get("access_token"),expires:+h.get("expires_in")||3600};
+  let saved=null;try{saved=JSON.parse(LS.get("gstate")||"null")}catch{}LS.del("gstate");
+  if(h.get("error")){glog("Google meldet: "+h.get("error"));return {error:h.get("error"),silent:!!saved?.silent,auto:!!saved?.auto}}
+  if(saved&&h.get("state")!==saved.state){glog("Rückkehr mit falscher Kennung");return {error:"state"}}
+  return {token:h.get("access_token"),expires:+h.get("expires_in")||3600,auto:!!saved?.auto};
 }
 const AUTH=readAuthRedirect();
-if(AUTH?.token)LS.set("gtok",JSON.stringify({token:AUTH.token,exp:Date.now()+AUTH.expires*1000}));
+if(AUTH?.token){LS.set("gtok",JSON.stringify({token:AUTH.token,exp:Date.now()+AUTH.expires*1000}));LS.del("gauto")}
 pickToken();
 async function gfetch(url,opts={}){
   // Testversion: Drive nur lesen. Diese Sperre gilt für jeden Drive-Zugriff der App.
@@ -3780,6 +3807,9 @@ async function testLoad(){
   }catch(e){G.err=e.code==="auth"?"auth":"fail";msg=e.code==="auth"?"Anmeldung abgelaufen. Bitte in der echten App neu anmelden.":"Kopie nicht geholt: "+e.message;glog(msg)}
   finally{G.busy=false;updateChip();render();toast(msg)}
 }
+// Google-Konto merken, damit die stille Anmeldung ohne Auswahl klappt
+async function driveEmail(){if(!PROD||LS.get("gmail"))return;
+  try{const r=await (await gfetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)")).json();if(r.user?.emailAddress)LS.set("gmail",r.user.emailAddress)}catch{}}
 async function syncNow(){
   if(!PROD){if(!S.inv.length&&tokenValid())await testLoad();else await fixV123();return}
   if(!S.settings.driveLinked)return;
@@ -3852,6 +3882,7 @@ async function syncNow(){
   if(!G.err&&!G.fix120){G.fix120=true;try{await fixV120()}catch(e){glog("Korrektur v120 fehlgeschlagen")}}
   if(!G.err&&!G.fix123){G.fix123=true;try{await fixV123()}catch(e){glog("Korrektur v123 fehlgeschlagen")}}
   if(G.dirty&&!G.err)scheduleSync();
+  if(!G.err)driveEmail();
 }
 /* Sicherung des Drive-Stands vor dem Überschreiben: höchstens einmal pro Stunde, bei Risiko immer. Die letzten 48 bleiben. */
 async function backupBefore(raw,always){
@@ -3871,22 +3902,50 @@ async function dailySnapshot(data){
     const name=`Sicherung_${day}.json`;if(!await findFile(name,S.settings.driveSnapId))await uploadMultipart({name,parents:[S.settings.driveSnapId]},new Blob([JSON.stringify(data)],{type:"application/json"}));
     S.settings.lastSnapshot=day}catch(e){if(e.code==="auth")throw e;S.settings.driveSnapId=null}
 }
+// Stand für Einstellungen und Lämpchen: gruen = alles gesichert, gelb = läuft oder wartet, rot = Olgun muss etwas tun
 function driveStatus(){
-  if(!PROD)return {text:G.busy?"Holt die Kopie …":S.settings.importedAt?"Kopie vom "+new Date(S.settings.importedAt).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})+" Uhr. Änderungen bleiben auf diesem Gerät.":"Noch keine Kopie geholt.",pending:false};
-  if(!S.settings.driveLinked)return {text:"Nicht verbunden.",pending:false};
-  if(G.busy)return {text:"Gleicht gerade ab …",pending:false};
-  const pending=G.dirty||!!G.err;
-  if(G.err==="auth"||(pending&&!tokenValid()))return {text:"Änderungen sind noch nicht in Drive. Bitte anmelden.",pending:true};
-  if(G.err)return {text:"Der letzte Abgleich ist fehlgeschlagen.",pending:true};
-  if(pending)return {text:"Änderungen werden gleich abgeglichen.",pending:true};
-  if(G.last)return {text:(PROD?"Alles in Drive, zuletzt um ":"Alles im Drive-Ordner der Testversion, zuletzt um ")+G.last.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr.",pending:false};
-  return {text:"Verbunden.",pending:false};
+  const st=(level,text)=>({level,text});
+  if(!PROD){const w=S.settings.importedAt;
+    return G.busy?st("gelb","Holt die Kopie …"):G.err?st("rot","Kopie nicht geholt."):w?st("gruen","Kopie vom "+new Date(w).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})+" Uhr. Änderungen bleiben auf diesem Gerät."):st("rot","Noch keine Kopie geholt.")}
+  if(!S.settings.driveLinked)return st("rot","Nicht mit Google Drive verbunden.");
+  if(G.busy)return st("gelb","Gleicht gerade ab …");
+  if(G.err==="guard")return st("rot","Abgleich gestoppt. Bitte den Hinweis oben lesen.");
+  if(!navigator.onLine)return st("gelb",G.dirty?"Kein Netz. Änderungen gehen später in Drive.":"Kein Netz. Der Abgleich wartet.");
+  if(G.err==="auth"||(LS.get("gauto")==="aus"&&!tokenValid()))return st("rot",G.dirty?"Änderungen sind noch nicht in Drive.":"Google braucht eine neue Anmeldung.");
+  if(G.err)return st("rot","Der letzte Abgleich ist fehlgeschlagen.");
+  if(G.dirty)return st("gelb",tokenValid()?"Änderungen werden gleich abgeglichen.":"Änderungen sind noch nicht in Drive.");
+  if(G.last)return st("gruen","Alles in Drive, zuletzt um "+G.last.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr.");
+  return st("gelb","Noch nicht abgeglichen.");
 }
 function updateChip(){
   if(G.dirty)LS.set("gdirty","1");else LS.del("gdirty");
-  const st=driveStatus();$("#settingsDot").hidden=!st.pending;
+  const st=driveStatus();$("#lamp").className="lamp "+st.level;$("#btnLamp").setAttribute("aria-label","Stand des Abgleichs: "+st.text);
   const el=$("#driveStatus");if(el)el.textContent=st.text;
 }
+$("#btnLamp").addEventListener("click",()=>{
+  updateChip();const st=driveStatus(),on=S.settings.driveLinked;let act=null;
+  if(!PROD){if(!G.busy)act={label:"Frische Kopie",fn:testLoad}}
+  else if(st.level!=="gruen"&&!G.busy&&navigator.onLine&&G.err!=="guard")act={label:on?"Jetzt abgleichen":"Verbinden",fn:()=>!on?connectDrive():tokenValid()?syncNow():connectDrive(true)};
+  toast(st.text,act);
+});
+window.addEventListener("offline",updateChip);
+window.addEventListener("online",()=>{updateChip();if(!PROD||!S.loaded||!S.settings.driveLinked)return;if(tokenValid()){if(G.dirty||G.err||!G.last)syncNow()}else autoLogin()});
+/* ================= Neue Version: beim Öffnen und Zurückkehren nachsehen ================= */
+const versNr=v=>+String(v).replace(/\D/g,"")||0;
+async function checkVersion(){
+  if(!navigator.onLine||!$("#neuBar").hidden||Date.now()-(checkVersion.at||0)<30000)return;checkVersion.at=Date.now();
+  try{const r=await fetch((PROD?"sw.js":"version.txt")+"?pruefen="+Date.now(),{cache:"no-store"});if(!r.ok)return;
+    const m=(await r.text()).match(/VERSION\s*=\s*"(v\d+)"/);if(m&&versNr(m[1])>versNr(APP_VERSION))$("#neuBar").hidden=false}catch{}
+}
+$("#btnNeu").addEventListener("click",async()=>{
+  const b=$("#btnNeu");b.disabled=true;b.textContent="Wird geladen …";
+  if(PROD)try{ // erst den neuen Service Worker fertig einrichten lassen (höchstens 10 Sekunden), dann neu laden
+    const reg=await navigator.serviceWorker?.getRegistration();
+    if(reg){const fertig=new Promise(z=>navigator.serviceWorker.addEventListener("controllerchange",z,{once:true}));
+      await reg.update();if(reg.installing||reg.waiting)await Promise.race([fertig,new Promise(z=>setTimeout(z,10000))])}
+  }catch{}
+  location.reload();
+});
 if(LS.get("gdirty")==="1")G.dirty=true;
 async function driveBlob(id){if(!tokenValid()||!id)return null;try{return await (await gfetch(`${API}/${id}?alt=media`)).blob()}catch{return null}}
 
@@ -4043,8 +4102,12 @@ async function fixV123(){const i=S.inv.find(x=>x.id==="mxb037o0mw5tg"&&/HKP/i.te
   await fixV109();
   if(tokenValid()&&!S.settings.driveLinked){S.settings.driveLinked=true;await dbPut("meta",{key:"settings",...S.settings})}
   render();updateChip();
-  if(AUTH?.error)toast(AUTH.error==="access_denied"?"Anmeldung abgebrochen":"Anmeldung bei Google fehlgeschlagen ("+AUTH.error+")");
-  if(AUTH?.token)toast("Mit Google Drive verbunden");
+  if(AUTH?.auto){const a=LS.get("garea");if(AREAS.some(x=>x.id===a)&&a!==S.area){S.area=a;render()}}LS.del("garea");
+  if(AUTH?.error&&AUTH.auto){LS.set("gauto","aus");G.err="auth";updateChip();toast("Google braucht eine neue Anmeldung.",{label:"Anmelden",fn:()=>connectDrive()})}
+  else if(AUTH?.error){
+    if(AUTH.silent&&/interaction_required|login_required|consent_required|account_selection_required/.test(AUTH.error))return connectDrive();
+    toast(AUTH.error==="access_denied"?"Anmeldung abgebrochen":"Anmeldung bei Google fehlgeschlagen ("+AUTH.error+")")}
+  if(AUTH?.token&&!AUTH.auto)toast("Mit Google Drive verbunden");
   if(S.settings.driveLinked&&tokenValid())syncNow();
   // v97: Fälligkeiten und Konto aktuell halten, auch wenn die App lange offen bleibt (nicht während einer Eingabe)
   setInterval(()=>{if(document.visibilityState!=="visible"||document.querySelector(".sheet")||S.kontoEdit||(S.area==="konto"&&!S.settings.konto))return;render()},10*60*1000);
@@ -4052,13 +4115,16 @@ async function fixV123(){const i=S.inv.find(x=>x.id==="mxb037o0mw5tg"&&/HKP/i.te
     if(document.visibilityState!=="visible")return;
     const had=G.token;pickToken();
     if(tokenValid()&&!S.settings.driveLinked){S.settings.driveLinked=true;await dbPut("meta",{key:"settings",...S.settings})}
-    updateChip();render();
+    updateChip();render();checkVersion();
     if(S.settings.driveLinked&&tokenValid()&&(G.dirty||!G.last||Date.now()-G.last>60000||G.token!==had))syncNow();
+    else autoLogin();
   });
   try{await navigator.storage?.persist?.()}catch{}
   if(PROD){if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
     const wait=LS.get("sharewait");LS.del("sharewait");
-    if(new URLSearchParams(location.search).has("share"))takeShared();else if(wait&&AUTH)takeShared(true);}
+    if(new URLSearchParams(location.search).has("share"))takeShared();else if(wait&&AUTH)takeShared(true);
+    else if(!AUTH?.error)autoLogin();}
+  checkVersion();
 })();
 </script>
 </body>
