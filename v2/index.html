@@ -725,7 +725,7 @@ header.top .lamp.gruen{background:#4fc07f}
 // Gleiche Datei für Test (/v2/) und produktiv (Hauptadresse). Test: Kopie der echten Daten, Drive nur lesen; produktiv: echte Daten im Ordner „Arztrechnungen“.
 const PROD=!/\/v2\//.test(location.pathname);
 const V2=PROD?"p2_":"qt_";
-const APP_VERSION="v126"; // gleich halten: Test in version.txt, echte App in sw.js
+const APP_VERSION="v127"; // gleich halten: Test in version.txt, echte App in sw.js
 const LS={get(k){try{return localStorage.getItem(V2+k)}catch{return null}},set(k,v){try{localStorage.setItem(V2+k,v)}catch{}},del(k){try{localStorage.removeItem(V2+k)}catch{}}};
 
 /* ================= Speicher (IndexedDB, eigene Datenbank der Testversion) ================= */
@@ -4126,9 +4126,13 @@ function notices(){
   return out.sort((a,b)=>a.at-b.at).slice(0,200)}
 // Nur die eigene Registrierung nehmen: unter /v2/ liefert der Browser sonst die der echten App
 const pushReg=async()=>{if(!("serviceWorker" in navigator)||!("PushManager" in window))return null;const r=await navigator.serviceWorker.getRegistration();return r&&r.scope===new URL("./",location.href).href?r:null};
-// Schlüssel für den Weckdienst aus dem vorhandenen KI-Schlüssel ableiten, damit alle Geräte denselben haben und nichts abgetippt werden muss
-async function pushKey(){if(!S.settings.aiKey)throw new Error("Zuerst die KI-Hilfe in den Einstellungen einrichten.");
-  const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("quitt-push:"+S.settings.aiKey));return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+// Schlüssel für den Weckdienst aus der Kennung der eigenen Drive-Datendatei ableiten: geheim, auf allen Geräten gleich, nichts abzutippen
+async function pushKey(){
+  let id=PROD?S.settings.driveDataId:LS.get("pushid");
+  if(!id){if(!tokenValid())throw new Error(PROD?"Bitte zuerst mit Google Drive verbinden.":"Bitte zuerst in der echten App bei Google anmelden.");
+    const r=await (await gfetch(`${API}?q=${q(`name='${DATA_NAME}' and trashed=false`)}&fields=files(id,modifiedTime)&orderBy=modifiedTime desc&spaces=drive`)).json();
+    id=r.files?.[0]?.id;if(!id)throw new Error("Die Datendatei in Drive wurde nicht gefunden.");LS.set("pushid",id)}
+  const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("quitt-push:"+id));return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 async function pushCall(path,body){const r=await fetch(PUSH_URL+path,body?{method:"POST",headers:{"Content-Type":"application/json","X-Quitt-Key":await pushKey()},body:JSON.stringify(body)}:{});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.fehler||"Weckdienst antwortet nicht ("+r.status+")");return d}
 async function pushSync(now){
